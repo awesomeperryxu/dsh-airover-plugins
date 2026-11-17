@@ -22,6 +22,10 @@ window.__ModuleLoader__.load({
       'status.active': '在用', 'status.inactive': '已停用', disable: '停用', enable: '启用', you: '（我）', never: '未登录过',
       'add.title': '添加成员', 'add.name': '姓名', 'add.email': '邮箱', 'add.password': '初始密码（至少 8 位）', 'add.submit': '添加',
       close: '关闭', saving: '正在保存…', saved: '已保存', 'load.error': '成员列表加载失败',
+      myUsage: '本月用量', usage: '用量账单',
+      'usage.title': '用量账单', 'usage.subtitle': '按北京时间自然月统计本组织每位成员的模型调用。', 'usage.self': '你本人的模型调用统计。',
+      'usage.month': '月份', 'usage.calls': '调用次数', 'usage.prompt': '输入', 'usage.completion': '输出', 'usage.cached': '缓存命中', 'usage.total': '合计',
+      'usage.byModel': '按模型', 'usage.model': '模型', 'usage.csv': '导出 CSV', 'usage.empty': '本月还没有模型调用', 'usage.error': '账单加载失败',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -37,6 +41,10 @@ window.__ModuleLoader__.load({
       'status.active': 'Active', 'status.inactive': 'Disabled', disable: 'Disable', enable: 'Enable', you: ' (you)', never: 'Never',
       'add.title': 'Add member', 'add.name': 'Name', 'add.email': 'Email', 'add.password': 'Initial password (8+ chars)', 'add.submit': 'Add',
       close: 'Close', saving: 'Saving…', saved: 'Saved', 'load.error': 'Could not load members',
+      myUsage: 'This month', usage: 'Usage',
+      'usage.title': 'Usage', 'usage.subtitle': 'Model calls per member, by calendar month (China time).', 'usage.self': 'Your own model calls.',
+      'usage.month': 'Month', 'usage.calls': 'Calls', 'usage.prompt': 'Input', 'usage.completion': 'Output', 'usage.cached': 'Cached', 'usage.total': 'Total',
+      'usage.byModel': 'By model', 'usage.model': 'Model', 'usage.csv': 'Export CSV', 'usage.empty': 'No model calls this month', 'usage.error': 'Could not load usage',
     }
 
     const STYLES = `
@@ -47,10 +55,10 @@ window.__ModuleLoader__.load({
 .apd-org-pop { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 50; width: 248px; padding: 16px; border-radius: 12px; background: var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base)); border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); box-shadow: 0 8px 32px rgba(0,0,0,.18); font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-primary); }
 .apd-org-title { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
 .apd-org-subtitle { margin: 0 0 12px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
-.apd-org-card { display: grid; grid-template-columns: 56px 1fr; gap: 6px 12px; }
+.apd-org-card { display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; }
 .apd-org-k { color: var(--dsw-alias-label-secondary); }
 .apd-org-v { font-weight: 500; overflow-wrap: anywhere; }
-.apd-org-actions { display: flex; gap: 8px; margin-top: 14px; }
+.apd-org-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .apd-org-actions form { margin: 0; }
 .apd-org-primary { padding: 5px 12px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #6366f1, #8b5cf6); color: #fff; font: inherit; cursor: pointer; }
 .apd-m-mask { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
@@ -68,6 +76,15 @@ window.__ModuleLoader__.load({
 @media (max-width: 720px) { .apd-m-add { grid-template-columns: 1fr; } }
 .apd-m-msg { margin-top: 12px; font-size: 12px; }
 .apd-m-msg[data-kind=error] { color: #ef4444; }
+.apd-u-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 720px) { .apd-u-tiles { grid-template-columns: repeat(2, 1fr); } }
+.apd-u-tile { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-u-tile b { display: block; font-size: 20px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.apd-u-tile span { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.apd-u-num { text-align: right; font-variant-numeric: tabular-nums; }
+.apd-u-bar { display: flex; gap: 8px; align-items: center; }
+.apd-u-bar select, .apd-u-bar a { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; text-decoration: none; }
+.apd-u-h3 { margin: 24px 0 8px; font-size: 14px; font-weight: 500; }
 .apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 `
 
@@ -151,11 +168,85 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    const fmtTokens = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n)
+
+    /** 最近 6 个月（北京时间） */
+    function recentMonths() {
+      const now = new Date(Date.now() + 8 * 3600e3)
+      return Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7))
+    }
+
+    function MyUsage(props) {
+      const [total, setTotal] = React.useState(null)
+      React.useEffect(() => {
+        let live = true
+        api('GET', '/__aipaddle/api/org/usage').then(d => {
+          const mine = d.members.find(m => m.id === d.me)
+          if (live && mine) setTotal(mine.prompt + mine.completion)
+        }).catch(() => {})
+        return () => { live = false }
+      }, [])
+      return h(React.Fragment, null,
+        h('span', { className: 'apd-org-k' }, props.t('myUsage')),
+        h('span', { className: 'apd-org-v', 'data-testid': 'aipaddle-my-usage' }, total === null ? '—' : `${fmtTokens(total)} tokens`))
+    }
+
+    function UsageDialog(props) {
+      const t = props.t
+      const months = recentMonths()
+      const [month, setMonth] = React.useState(months[0])
+      const [data, setData] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      React.useEffect(() => {
+        setData(null); setErr(null)
+        api('GET', `/__aipaddle/api/org/usage?month=${month}`).then(setData).catch(e => setErr(`${t('usage.error')}：${e.message}`))
+      }, [month])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const tot = data?.totals
+      const tile = (label, v) => h('div', { className: 'apd-u-tile' }, h('span', null, label), h('b', null, v))
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('usage.title'), 'data-testid': 'aipaddle-usage-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('usage.title')), h('p', null, data?.scope === 'self' ? t('usage.self') : t('usage.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              h('select', { value: month, 'aria-label': t('usage.month'), onChange: e => setMonth(e.target.value) }, months.map(m => h('option', { key: m, value: m }, m))),
+              data?.scope === 'org' ? h('a', { href: `/__aipaddle/api/org/usage?month=${month}&format=csv`, download: true, 'data-testid': 'aipaddle-usage-csv' }, t('usage.csv')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
+          tot ? h('div', { className: 'apd-u-tiles' },
+            tile(t('usage.total'), fmtTokens(tot.prompt + tot.completion)), tile(t('usage.calls'), tot.calls),
+            tile(t('usage.prompt'), fmtTokens(tot.prompt)), tile(t('usage.completion'), fmtTokens(tot.completion))) : null,
+          data ? h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null,
+              h('th', null, t('col.name')), h('th', null, t('col.email')),
+              ['calls', 'prompt', 'completion', 'cached', 'total'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))))),
+            h('tbody', null, data.members.map(m => h('tr', { key: m.id, 'data-testid': `usage-row-${m.email}` },
+              h('td', null, m.name), h('td', { className: 'apd-m-off' }, m.email),
+              h('td', { className: 'apd-u-num' }, m.calls), h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)),
+              h('td', { className: 'apd-u-num' }, fmtTokens(m.completion)), h('td', { className: 'apd-u-num apd-m-off' }, fmtTokens(m.cached)),
+              h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt + m.completion)))))) : null,
+          data && data.models.length ? h(React.Fragment, null,
+            h('h3', { className: 'apd-u-h3' }, t('usage.byModel')),
+            h('table', { className: 'apd-m-table' },
+              h('thead', null, h('tr', null, h('th', null, t('usage.model')), ['calls', 'prompt', 'completion'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))))),
+              h('tbody', null, data.models.map(m => h('tr', { key: m.model },
+                h('td', null, m.model), h('td', { className: 'apd-u-num' }, m.calls),
+                h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)), h('td', { className: 'apd-u-num' }, fmtTokens(m.completion))))))) : null,
+          data && tot.calls === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty')) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
       const [open, setOpen] = React.useState(false)
       const [managing, setManaging] = React.useState(false)
+      const [billing, setBilling] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -163,14 +254,17 @@ window.__ModuleLoader__.load({
           h('div', { className: 'apd-org-card', 'data-testid': 'aipaddle-org-card' },
             h('span', { className: 'apd-org-k' }, t('member')), h('span', { className: 'apd-org-v' }, state.me.name),
             h('span', { className: 'apd-org-k' }, t('org')), h('span', { className: 'apd-org-v' }, state.me.tenantName ?? state.me.tenantId),
-            h('span', { className: 'apd-org-k' }, t('role')), h('span', { className: 'apd-org-v' }, t(`role.${state.me.role}`))),
+            h('span', { className: 'apd-org-k' }, t('role')), h('span', { className: 'apd-org-v' }, t(`role.${state.me.role}`)),
+            h(MyUsage, { t })),
           h('div', { className: 'apd-org-actions' },
             state.me.role === 'Admin' || state.me.role === 'Auditor'
               ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-manage-members', onClick: () => { setManaging(true); setOpen(false) } }, t('manage'))
               : null,
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
       return h('div', { className: 'apd-org-wrap' },
         managing ? h(MembersDialog, { t, onClose: () => setManaging(false) }) : null,
+        billing ? h(UsageDialog, { t, onClose: () => setBilling(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

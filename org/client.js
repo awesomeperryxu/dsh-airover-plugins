@@ -31,6 +31,13 @@ window.__ModuleLoader__.load({
       'audit.more': '加载更多', 'audit.empty': '暂无记录', 'audit.error': '审计日志加载失败',
       'act.auth.login': '登录', 'act.auth.login_failed': '登录失败', 'act.auth.locked': '登录被锁定', 'act.auth.logout': '退出登录',
       'act.member.create': '添加成员', 'act.member.update': '修改成员', 'act.usage.export': '导出账单',
+      'act.kb.upload': '上传知识库文档', 'act.kb.delete': '删除知识库文档',
+      kb: '知识库', 'kb.title': '组织知识库', 'kb.subtitle': '本组织共享的文档。对话中智能体会自动检索并标注来源。',
+      'kb.readonly': '上传与删除由管理员或 AI 业务伙伴操作。', 'kb.upload': '上传文档', 'kb.hint': '支持 .txt .md .csv .pdf .docx，单个 ≤ 20MB',
+      'kb.col.title': '文档', 'kb.col.size': '大小', 'kb.col.status': '状态', 'kb.col.chunks': '段落', 'kb.col.uploader': '上传人', 'kb.col.at': '时间',
+      'kb.status.processing': '处理中…', 'kb.status.ready': '可检索', 'kb.status.failed': '失败', 'kb.delete': '删除', 'kb.confirmDelete': '确定删除这份文档？',
+      'kb.empty': '还没有文档', 'kb.search': '试检索', 'kb.searchPh': '输入问题，看看能检索到哪些段落', 'kb.searchBtn': '检索', 'kb.noHit': '没有检索到相关内容',
+      'kb.uploading': '正在上传…', 'kb.error': '知识库加载失败',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -55,6 +62,13 @@ window.__ModuleLoader__.load({
       'audit.more': 'Load more', 'audit.empty': 'No records', 'audit.error': 'Could not load audit log',
       'act.auth.login': 'Signed in', 'act.auth.login_failed': 'Sign-in failed', 'act.auth.locked': 'Sign-in locked', 'act.auth.logout': 'Signed out',
       'act.member.create': 'Added member', 'act.member.update': 'Changed member', 'act.usage.export': 'Exported bill',
+      'act.kb.upload': 'Uploaded document', 'act.kb.delete': 'Deleted document',
+      kb: 'Knowledge', 'kb.title': 'Knowledge base', 'kb.subtitle': 'Documents shared in this organization. The agent searches them and cites sources.',
+      'kb.readonly': 'Admins and AI business partners manage documents.', 'kb.upload': 'Upload', 'kb.hint': '.txt .md .csv .pdf .docx, up to 20MB each',
+      'kb.col.title': 'Document', 'kb.col.size': 'Size', 'kb.col.status': 'Status', 'kb.col.chunks': 'Chunks', 'kb.col.uploader': 'Uploaded by', 'kb.col.at': 'Time',
+      'kb.status.processing': 'Processing…', 'kb.status.ready': 'Ready', 'kb.status.failed': 'Failed', 'kb.delete': 'Delete', 'kb.confirmDelete': 'Delete this document?',
+      'kb.empty': 'No documents yet', 'kb.search': 'Try a search', 'kb.searchPh': 'Ask a question to see which passages match', 'kb.searchBtn': 'Search', 'kb.noHit': 'No matching passages',
+      'kb.uploading': 'Uploading…', 'kb.error': 'Could not load knowledge base',
     }
 
     const STYLES = `
@@ -95,6 +109,11 @@ window.__ModuleLoader__.load({
 .apd-u-bar { display: flex; gap: 8px; align-items: center; }
 .apd-u-bar select, .apd-u-bar a { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; text-decoration: none; }
 .apd-u-h3 { margin: 24px 0 8px; font-size: 14px; font-weight: 500; }
+.apd-kb-hits { display: grid; gap: 10px; margin-top: 12px; }
+.apd-kb-hit { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); white-space: pre-wrap; line-height: 1.6; }
+.apd-kb-hit b { font-weight: 500; }
+.apd-kb-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.apd-kb-row input[type=text] { flex: 1; min-width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
 .apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 `
 
@@ -296,6 +315,71 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    const fmtSize = n => n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`
+
+    function KbDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [query, setQuery] = React.useState('')
+      const [hits, setHits] = React.useState(null)
+      const fileRef = React.useRef(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/kb/documents').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('kb.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      // 有文档在处理中就每 2 秒刷新一次
+      React.useEffect(() => {
+        if (!data?.documents.some(d => d.status === 'processing')) return
+        const id = setTimeout(load, 2000)
+        return () => clearTimeout(id)
+      }, [data])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const upload = async e => {
+        const file = e.target.files?.[0]
+        if (!file) return
+        setMsg({ kind: 'info', text: t('kb.uploading') })
+        try {
+          const r = await fetch('/__aipaddle/api/kb/documents', { method: 'POST', headers: { 'x-aipaddle-csrf': '1', 'x-file-name': encodeURIComponent(file.name), 'content-type': 'application/octet-stream' }, body: file })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.error || String(r.status))
+          setMsg(null)
+          load()
+        } catch (err) { setMsg({ kind: 'error', text: err.message }) }
+        e.target.value = ''
+      }
+      const remove = id => { if (window.confirm(t('kb.confirmDelete'))) api('DELETE', `/__aipaddle/api/kb/documents/${id}`).then(load).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const search = e => { e.preventDefault(); if (query.trim()) api('POST', '/__aipaddle/api/kb/search', { query }).then(d => setHits(d.results)).catch(err => setMsg({ kind: 'error', text: err.message })) }
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('kb.title'), 'data-testid': 'aipaddle-kb-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('kb.title')), h('p', null, data && !data.canManage ? t('kb.readonly') : t('kb.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              data?.canManage ? h(React.Fragment, null,
+                h('input', { ref: fileRef, type: 'file', accept: '.txt,.md,.markdown,.csv,.pdf,.docx', style: { display: 'none' }, onChange: upload, 'data-testid': 'aipaddle-kb-file' }),
+                h('button', { type: 'button', className: 'apd-org-primary', title: t('kb.hint'), onClick: () => fileRef.current?.click() }, t('kb.upload'))) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['title', 'size', 'status', 'chunks', 'uploader', 'at'].map(k => h('th', { key: k }, t(`kb.col.${k}`))), data?.canManage ? h('th', null, t('col.action')) : null)),
+            h('tbody', null, (data?.documents ?? []).map(d => h('tr', { key: d.id, 'data-testid': `kb-row-${d.filename}`, 'data-status': d.status },
+              h('td', null, d.title), h('td', { className: 'apd-m-off' }, fmtSize(d.size)),
+              h('td', { className: d.status === 'ready' ? '' : 'apd-m-off', title: d.error || '' }, t(`kb.status.${d.status}`), d.error ? `：${d.error}` : ''),
+              h('td', { className: 'apd-u-num' }, d.chunks), h('td', null, d.uploader ?? '—'), h('td', { className: 'apd-m-off' }, new Date(d.createdAt).toLocaleString()),
+              data.canManage ? h('td', null, h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => remove(d.id) }, t('kb.delete'))) : null)))),
+          data && data.documents.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('kb.empty')) : null,
+          h('h3', { className: 'apd-u-h3' }, t('kb.search')),
+          h('form', { className: 'apd-kb-row', onSubmit: search },
+            h('input', { type: 'text', value: query, placeholder: t('kb.searchPh'), 'aria-label': t('kb.search'), onChange: e => setQuery(e.target.value), 'data-testid': 'aipaddle-kb-query' }),
+            h('button', { type: 'submit', className: 'apd-org-primary' }, t('kb.searchBtn'))),
+          hits ? (hits.length === 0 ? h('p', { className: 'apd-m-off' }, t('kb.noHit')) : h('div', { className: 'apd-kb-hits', 'data-testid': 'aipaddle-kb-hits' },
+            hits.map(x => h('div', { key: `${x.documentId}-${x.ord}`, className: 'apd-kb-hit' }, h('b', null, `[${x.n}]《${x.title}》 `), h('span', { className: 'apd-m-off' }, x.score), '\n', x.content)))) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -303,6 +387,7 @@ window.__ModuleLoader__.load({
       const [managing, setManaging] = React.useState(false)
       const [billing, setBilling] = React.useState(false)
       const [auditing, setAuditing] = React.useState(false)
+      const [kbOpen, setKbOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -319,12 +404,14 @@ window.__ModuleLoader__.load({
             state.me.role === 'Admin' || state.me.role === 'Auditor'
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
               : null,
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
       return h('div', { className: 'apd-org-wrap' },
         managing ? h(MembersDialog, { t, onClose: () => setManaging(false) }) : null,
         billing ? h(UsageDialog, { t, onClose: () => setBilling(false) }) : null,
         auditing ? h(AuditDialog, { t, onClose: () => setAuditing(false) }) : null,
+        kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

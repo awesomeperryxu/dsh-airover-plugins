@@ -26,6 +26,11 @@ window.__ModuleLoader__.load({
       'usage.title': '用量账单', 'usage.subtitle': '按北京时间自然月统计本组织每位成员的模型调用。', 'usage.self': '你本人的模型调用统计。',
       'usage.month': '月份', 'usage.calls': '调用次数', 'usage.prompt': '输入', 'usage.completion': '输出', 'usage.cached': '缓存命中', 'usage.total': '合计',
       'usage.byModel': '按模型', 'usage.model': '模型', 'usage.csv': '导出 CSV', 'usage.empty': '本月还没有模型调用', 'usage.error': '账单加载失败',
+      audit: '审计日志', 'audit.title': '审计日志', 'audit.subtitle': '登录、成员变更与账单导出记录，只增不改。',
+      'audit.at': '时间', 'audit.actor': '操作人', 'audit.action': '动作', 'audit.target': '对象', 'audit.detail': '详情',
+      'audit.more': '加载更多', 'audit.empty': '暂无记录', 'audit.error': '审计日志加载失败',
+      'act.auth.login': '登录', 'act.auth.login_failed': '登录失败', 'act.auth.locked': '登录被锁定', 'act.auth.logout': '退出登录',
+      'act.member.create': '添加成员', 'act.member.update': '修改成员', 'act.usage.export': '导出账单',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -45,6 +50,11 @@ window.__ModuleLoader__.load({
       'usage.title': 'Usage', 'usage.subtitle': 'Model calls per member, by calendar month (China time).', 'usage.self': 'Your own model calls.',
       'usage.month': 'Month', 'usage.calls': 'Calls', 'usage.prompt': 'Input', 'usage.completion': 'Output', 'usage.cached': 'Cached', 'usage.total': 'Total',
       'usage.byModel': 'By model', 'usage.model': 'Model', 'usage.csv': 'Export CSV', 'usage.empty': 'No model calls this month', 'usage.error': 'Could not load usage',
+      audit: 'Audit log', 'audit.title': 'Audit log', 'audit.subtitle': 'Sign-ins, member changes and bill exports. Append-only.',
+      'audit.at': 'Time', 'audit.actor': 'Actor', 'audit.action': 'Action', 'audit.target': 'Target', 'audit.detail': 'Detail',
+      'audit.more': 'Load more', 'audit.empty': 'No records', 'audit.error': 'Could not load audit log',
+      'act.auth.login': 'Signed in', 'act.auth.login_failed': 'Sign-in failed', 'act.auth.locked': 'Sign-in locked', 'act.auth.logout': 'Signed out',
+      'act.member.create': 'Added member', 'act.member.update': 'Changed member', 'act.usage.export': 'Exported bill',
     }
 
     const STYLES = `
@@ -241,12 +251,58 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    function AuditDialog(props) {
+      const t = props.t
+      const [items, setItems] = React.useState([])
+      const [next, setNext] = React.useState(undefined)
+      const [err, setErr] = React.useState(null)
+      const load = before => api('GET', `/__aipaddle/api/org/audit?limit=50${before ? `&before=${before}` : ''}`)
+        .then(d => { setItems(prev => before ? prev.concat(d.items) : d.items); setNext(d.next) })
+        .catch(e => setErr(`${t('audit.error')}：${e.message}`))
+      React.useEffect(() => { load(null) }, [])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const label = a => { const k = `act.${a}`; const v = t(k); return v === k ? a : v }
+      const detail = it => {
+        const d = it.detail || {}
+        const parts = []
+        if (d.role) parts.push(`${t('col.role')}：${t(`role.${d.role}`)}`)
+        if (d.status) parts.push(`${t('col.status')}：${t(`status.${d.status}`)}`)
+        if (d.email && !it.target) parts.push(d.email)
+        if (d.month) parts.push(d.month)
+        if (d.ip) parts.push(`IP ${d.ip}`)
+        return parts.join(' · ')
+      }
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('audit.title'), 'data-testid': 'aipaddle-audit-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('audit.title')), h('p', null, t('audit.subtitle'))),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
+          err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['at', 'actor', 'action', 'target', 'detail'].map(k => h('th', { key: k }, t(`audit.${k}`))))),
+            h('tbody', null, items.map(it => h('tr', { key: it.id, 'data-testid': `audit-row-${it.action}` },
+              h('td', { className: 'apd-m-off', style: { whiteSpace: 'nowrap' } }, new Date(it.at).toLocaleString()),
+              h('td', null, it.actor ? it.actor.name : '—'),
+              h('td', null, label(it.action)),
+              h('td', null, it.target ? `${it.target.name}（${it.target.email}）` : '—'),
+              h('td', { className: 'apd-m-off' }, detail(it)))))),
+          next === null && items.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('audit.empty')) : null,
+          next ? h('button', { type: 'button', className: 'apd-org-logout', 'data-testid': 'aipaddle-audit-more', onClick: () => load(next) }, t('audit.more')) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
       const [open, setOpen] = React.useState(false)
       const [managing, setManaging] = React.useState(false)
       const [billing, setBilling] = React.useState(false)
+      const [auditing, setAuditing] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -260,11 +316,15 @@ window.__ModuleLoader__.load({
             state.me.role === 'Admin' || state.me.role === 'Auditor'
               ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-manage-members', onClick: () => { setManaging(true); setOpen(false) } }, t('manage'))
               : null,
+            state.me.role === 'Admin' || state.me.role === 'Auditor'
+              ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
+              : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
       return h('div', { className: 'apd-org-wrap' },
         managing ? h(MembersDialog, { t, onClose: () => setManaging(false) }) : null,
         billing ? h(UsageDialog, { t, onClose: () => setBilling(false) }) : null,
+        auditing ? h(AuditDialog, { t, onClose: () => setAuditing(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

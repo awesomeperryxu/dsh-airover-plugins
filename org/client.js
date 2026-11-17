@@ -38,6 +38,13 @@ window.__ModuleLoader__.load({
       'kb.status.processing': '处理中…', 'kb.status.ready': '可检索', 'kb.status.failed': '失败', 'kb.delete': '删除', 'kb.confirmDelete': '确定删除这份文档？',
       'kb.empty': '还没有文档', 'kb.search': '试检索', 'kb.searchPh': '输入问题，看看能检索到哪些段落', 'kb.searchBtn': '检索', 'kb.noHit': '没有检索到相关内容',
       'kb.uploading': '正在上传…', 'kb.error': '知识库加载失败',
+      'act.skill.create': '发布技能', 'act.skill.update': '修改技能', 'act.skill.delete': '删除技能',
+      skills: '技能', 'sk.title': '组织技能', 'sk.subtitle': '组织统一发布的技能，对话中智能体会按需调用。改动约 1 分钟内对所有成员生效。',
+      'sk.readonly': '技能由管理员或 AI 业务伙伴发布。', 'sk.new': '新建技能', 'sk.import': '导入 SKILL.md',
+      'sk.col.name': '技能名', 'sk.col.desc': '说明', 'sk.col.status': '状态', 'sk.col.version': '版本', 'sk.col.by': '更新人',
+      'sk.on': '已启用', 'sk.off': '已停用', 'sk.edit': '编辑', 'sk.enable': '启用', 'sk.disable': '停用', 'sk.delete': '删除', 'sk.confirmDelete': '确定删除这个技能？',
+      'sk.name': '技能名（小写字母、数字、连字符，如 weekly-report）', 'sk.desc': '说明：做什么、什么时候用（智能体据此判断）', 'sk.body': '技能内容（Markdown：步骤、格式要求、示例）',
+      'sk.save': '保存并发布', 'sk.cancel': '取消', 'sk.empty': '组织还没有发布技能', 'sk.error': '技能加载失败',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -69,6 +76,13 @@ window.__ModuleLoader__.load({
       'kb.status.processing': 'Processing…', 'kb.status.ready': 'Ready', 'kb.status.failed': 'Failed', 'kb.delete': 'Delete', 'kb.confirmDelete': 'Delete this document?',
       'kb.empty': 'No documents yet', 'kb.search': 'Try a search', 'kb.searchPh': 'Ask a question to see which passages match', 'kb.searchBtn': 'Search', 'kb.noHit': 'No matching passages',
       'kb.uploading': 'Uploading…', 'kb.error': 'Could not load knowledge base',
+      'act.skill.create': 'Published skill', 'act.skill.update': 'Changed skill', 'act.skill.delete': 'Deleted skill',
+      skills: 'Skills', 'sk.title': 'Organization skills', 'sk.subtitle': 'Skills published for everyone. The agent uses them when relevant. Changes reach all members within about a minute.',
+      'sk.readonly': 'Admins and AI business partners publish skills.', 'sk.new': 'New skill', 'sk.import': 'Import SKILL.md',
+      'sk.col.name': 'Name', 'sk.col.desc': 'Description', 'sk.col.status': 'Status', 'sk.col.version': 'Version', 'sk.col.by': 'Updated by',
+      'sk.on': 'Enabled', 'sk.off': 'Disabled', 'sk.edit': 'Edit', 'sk.enable': 'Enable', 'sk.disable': 'Disable', 'sk.delete': 'Delete', 'sk.confirmDelete': 'Delete this skill?',
+      'sk.name': 'Name (lowercase letters, digits, hyphens, e.g. weekly-report)', 'sk.desc': 'Description: what it does and when to use it', 'sk.body': 'Instructions (Markdown: steps, format, examples)',
+      'sk.save': 'Save and publish', 'sk.cancel': 'Cancel', 'sk.empty': 'No skills published yet', 'sk.error': 'Could not load skills',
     }
 
     const STYLES = `
@@ -114,6 +128,9 @@ window.__ModuleLoader__.load({
 .apd-kb-hit b { font-weight: 500; }
 .apd-kb-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .apd-kb-row input[type=text] { flex: 1; min-width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-sk-form { display: grid; gap: 10px; margin-top: 20px; padding: 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-sk-form input, .apd-sk-form textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-sk-form textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
 .apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 `
 
@@ -380,6 +397,82 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    /** 解析导入的 SKILL.md：取 frontmatter 里的 name / description，其余为正文 */
+    function parseSkillMd(text) {
+      const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text.replace(/^\ufeff/, ''))
+      if (!m) return { body: text }
+      const field = k => {
+        const line = m[1].split(/\r?\n/).find(l => l.startsWith(`${k}:`))
+        if (!line) return ''
+        const v = line.slice(k.length + 1).trim()
+        try { return v.startsWith('"') ? JSON.parse(v) : v.replace(/^'(.*)'$/, '$1') } catch { return v }
+      }
+      return { name: field('name'), description: field('description'), body: m[2].trim() }
+    }
+
+    function SkillsDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const fileRef = React.useRef(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/skills').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('sk.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const save = e => {
+        e.preventDefault()
+        act(form.id
+          ? api('PATCH', `/__aipaddle/api/skills/${form.id}`, { description: form.description, body: form.body })
+          : api('POST', '/__aipaddle/api/skills', { name: form.name, description: form.description, body: form.body }))
+      }
+      const importFile = async e => {
+        const f = e.target.files?.[0]
+        if (!f) return
+        const p = parseSkillMd(await f.text())
+        setForm({ name: p.name || '', description: p.description || '', body: p.body || '' })
+        e.target.value = ''
+      }
+      const manage = data?.canManage
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('sk.title'), 'data-testid': 'aipaddle-skills-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('sk.title')), h('p', null, data && !manage ? t('sk.readonly') : t('sk.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              manage ? h(React.Fragment, null,
+                h('input', { ref: fileRef, type: 'file', accept: '.md', style: { display: 'none' }, onChange: importFile }),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => fileRef.current?.click() }, t('sk.import')),
+                h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-skill-new', onClick: () => setForm({ name: '', description: '', body: '' }) }, t('sk.new'))) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['name', 'desc', 'status', 'version', 'by'].map(k => h('th', { key: k }, t(`sk.col.${k}`))), manage ? h('th', null, t('col.action')) : null)),
+            h('tbody', null, (data?.skills ?? []).map(sk => h('tr', { key: sk.id, 'data-testid': `skill-row-${sk.name}` },
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, sk.name),
+              h('td', null, sk.description),
+              h('td', { className: sk.enabled ? '' : 'apd-m-off' }, t(sk.enabled ? 'sk.on' : 'sk.off')),
+              h('td', { className: 'apd-u-num' }, `v${sk.version}`),
+              h('td', { className: 'apd-m-off' }, sk.updatedBy ?? '—'),
+              manage ? h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm({ id: sk.id, name: sk.name, description: sk.description, body: sk.body }) }, t('sk.edit')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => act(api('PATCH', `/__aipaddle/api/skills/${sk.id}`, { enabled: !sk.enabled })) }, t(sk.enabled ? 'sk.disable' : 'sk.enable')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('sk.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/skills/${sk.id}`)) } }, t('sk.delete')))) : null)))),
+          data && data.skills.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('sk.empty')) : null,
+          form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-skill-form' },
+            h('input', { required: true, placeholder: t('sk.name'), 'aria-label': t('sk.name'), value: form.name, disabled: !!form.id, pattern: '[a-z0-9]+(-[a-z0-9]+)*', onChange: e => setForm({ ...form, name: e.target.value }) }),
+            h('input', { required: true, placeholder: t('sk.desc'), 'aria-label': t('sk.desc'), value: form.description, onChange: e => setForm({ ...form, description: e.target.value }) }),
+            h('textarea', { required: true, placeholder: t('sk.body'), 'aria-label': t('sk.body'), value: form.body, onChange: e => setForm({ ...form, body: e.target.value }) }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary' }, t('sk.save')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -388,6 +481,7 @@ window.__ModuleLoader__.load({
       const [billing, setBilling] = React.useState(false)
       const [auditing, setAuditing] = React.useState(false)
       const [kbOpen, setKbOpen] = React.useState(false)
+      const [skOpen, setSkOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -404,6 +498,7 @@ window.__ModuleLoader__.load({
             state.me.role === 'Admin' || state.me.role === 'Auditor'
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
               : null,
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-skills-button', onClick: () => { setSkOpen(true); setOpen(false) } }, t('skills')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
@@ -412,6 +507,7 @@ window.__ModuleLoader__.load({
         billing ? h(UsageDialog, { t, onClose: () => setBilling(false) }) : null,
         auditing ? h(AuditDialog, { t, onClose: () => setAuditing(false) }) : null,
         kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
+        skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

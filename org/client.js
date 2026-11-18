@@ -45,6 +45,13 @@ window.__ModuleLoader__.load({
       'sk.on': '已启用', 'sk.off': '已停用', 'sk.edit': '编辑', 'sk.enable': '启用', 'sk.disable': '停用', 'sk.delete': '删除', 'sk.confirmDelete': '确定删除这个技能？',
       'sk.name': '技能名（小写字母、数字、连字符，如 weekly-report）', 'sk.desc': '说明：做什么、什么时候用（智能体据此判断）', 'sk.body': '技能内容（Markdown：步骤、格式要求、示例）',
       'sk.save': '保存并发布', 'sk.cancel': '取消', 'sk.empty': '组织还没有发布技能', 'sk.error': '技能加载失败',
+      model: '模型设置', 'mdl.title': '组织模型', 'mdl.subtitle': '组织使用自己的模型服务（OpenAI 兼容接口）。API Key 加密保存，成员和智能体都拿不到。改动立即对所有成员生效。',
+      'mdl.readonly': '组织模型由管理员统一配置。', 'mdl.source.org': '组织自配', 'mdl.source.platform': '平台默认模型', 'mdl.source.none': '未配置',
+      'mdl.none': '组织还没有配置模型，智能体暂时无法对话。请管理员填写下面的信息。', 'mdl.noneMember': '组织还没有配置模型，请联系管理员。',
+      'mdl.current': '当前模型', 'mdl.baseUrl': 'API 地址（如 https://api.deepseek.com/v1）', 'mdl.modelId': '模型名（如 deepseek-chat）',
+      'mdl.apiKey': 'API Key', 'mdl.apiKeyKeep': '已设置，留空则不修改', 'mdl.context': '上下文长度（token）', 'mdl.maxTokens': '最大输出（token）',
+      'mdl.test': '测试连接', 'mdl.testing': '正在测试…', 'mdl.save': '保存', 'mdl.clear': '删除组织模型', 'mdl.confirmClear': '确定删除组织模型？删除后智能体将无法对话，直到重新配置。',
+      'mdl.updated': '最近修改', 'mdl.error': '模型设置加载失败',
       mcp: 'MCP 服务', 'mcp.title': '组织 MCP 服务', 'mcp.subtitle': '登记远程 MCP 服务后，所有成员的智能体自动获得其工具（mcp__名称__工具）。鉴权头加密保存，成员拿不到。',
       'mcp.readonly': '以下 MCP 服务由管理员或 AI 业务伙伴登记，智能体可直接调用。', 'mcp.new': '登记服务',
       'mcp.col.name': '名称', 'mcp.col.desc': '说明', 'mcp.col.url': '地址', 'mcp.col.headers': '鉴权头', 'mcp.col.status': '状态',
@@ -89,6 +96,13 @@ window.__ModuleLoader__.load({
       'sk.on': 'Enabled', 'sk.off': 'Disabled', 'sk.edit': 'Edit', 'sk.enable': 'Enable', 'sk.disable': 'Disable', 'sk.delete': 'Delete', 'sk.confirmDelete': 'Delete this skill?',
       'sk.name': 'Name (lowercase letters, digits, hyphens, e.g. weekly-report)', 'sk.desc': 'Description: what it does and when to use it', 'sk.body': 'Instructions (Markdown: steps, format, examples)',
       'sk.save': 'Save and publish', 'sk.cancel': 'Cancel', 'sk.empty': 'No skills published yet', 'sk.error': 'Could not load skills',
+      model: 'Model', 'mdl.title': 'Organization model', 'mdl.subtitle': 'Your organization uses its own model service (OpenAI-compatible API). The API key is stored encrypted and never reaches members or the agent. Changes apply to everyone immediately.',
+      'mdl.readonly': 'Admins configure the organization model.', 'mdl.source.org': 'Organization', 'mdl.source.platform': 'Platform default', 'mdl.source.none': 'Not configured',
+      'mdl.none': 'No model is configured yet, so the agent cannot chat. Fill in the details below.', 'mdl.noneMember': 'No model is configured yet. Ask an admin to set one up.',
+      'mdl.current': 'Current model', 'mdl.baseUrl': 'API URL (e.g. https://api.deepseek.com/v1)', 'mdl.modelId': 'Model name (e.g. deepseek-chat)',
+      'mdl.apiKey': 'API key', 'mdl.apiKeyKeep': 'Set. Leave empty to keep it', 'mdl.context': 'Context window (tokens)', 'mdl.maxTokens': 'Max output (tokens)',
+      'mdl.test': 'Test connection', 'mdl.testing': 'Testing…', 'mdl.save': 'Save', 'mdl.clear': 'Remove organization model', 'mdl.confirmClear': 'Remove the organization model? The agent cannot chat until a model is configured again.',
+      'mdl.updated': 'Last changed', 'mdl.error': 'Could not load model settings',
       mcp: 'MCP servers', 'mcp.title': 'Organization MCP servers', 'mcp.subtitle': "Register a remote MCP server and every member's agent gets its tools (mcp__name__tool). Auth headers are stored encrypted and never reach members.",
       'mcp.readonly': 'Admins and AI business partners register these MCP servers; the agent can call them directly.', 'mcp.new': 'Register server',
       'mcp.col.name': 'Name', 'mcp.col.desc': 'Description', 'mcp.col.url': 'URL', 'mcp.col.headers': 'Auth headers', 'mcp.col.status': 'Status',
@@ -496,6 +510,65 @@ window.__ModuleLoader__.load({
       return out
     }
 
+    function ModelDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/model').then(d => {
+        setData(d)
+        setForm({ baseUrl: d.baseUrl ?? 'https://', modelId: d.modelId && d.source === 'org' ? d.modelId : '', apiKey: '', contextWindow: d.contextWindow ?? 65536, maxTokens: d.maxTokens ?? 8192 })
+      }).catch(e => setMsg({ kind: 'error', text: `${t('mdl.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const payload = () => ({ baseUrl: form.baseUrl, modelId: form.modelId, contextWindow: Number(form.contextWindow), maxTokens: Number(form.maxTokens), ...(form.apiKey ? { apiKey: form.apiKey } : {}) })
+      const save = e => {
+        e.preventDefault()
+        setMsg({ kind: 'info', text: t('saving') })
+        api('PUT', '/__aipaddle/api/model', payload()).then(() => { setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const test = () => {
+        setMsg({ kind: 'info', text: t('mdl.testing') })
+        api('POST', '/__aipaddle/api/model/test', payload()).then(r => setMsg({ kind: r.ok ? 'info' : 'error', text: r.message })).catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const [confirming, setConfirming] = React.useState(false)
+      const clear = () => api('DELETE', '/__aipaddle/api/model').then(() => { setConfirming(false); setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+      const manage = data?.canManage
+      const field = (key, label, extra = {}) => h('label', { className: 'apd-mdl-field' }, h('span', null, label),
+        h('input', { id: `apd-mdl-${key}`, value: form[key], onChange: e => setForm({ ...form, [key]: e.target.value }), ...extra }))
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES + '.apd-mdl-field{display:grid;gap:4px;font-size:12px;color:var(--apd-muted,#888)}.apd-mdl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}'),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('mdl.title'), 'data-testid': 'aipaddle-model-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('mdl.title')), h('p', null, data && !manage ? t('mdl.readonly') : t('mdl.subtitle'))),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status', 'data-testid': 'aipaddle-model-msg' }, msg.text) : null,
+          data ? h('div', { className: 'apd-org-card', 'data-testid': 'aipaddle-model-status' },
+            h('span', { className: 'apd-org-k' }, t('mdl.current')),
+            h('span', { className: 'apd-org-v' }, data.source === 'org' ? `${data.modelId}（${t('mdl.source.org')}）` : t(`mdl.source.${data.source}`)),
+            manage && data.updatedAt ? h('span', { className: 'apd-org-k' }, t('mdl.updated')) : null,
+            manage && data.updatedAt ? h('span', { className: 'apd-org-v' }, `${new Date(data.updatedAt).toLocaleString()} · ${data.updatedBy ?? ''}`) : null) : null,
+          data && data.source === 'none' ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, t(manage ? 'mdl.none' : 'mdl.noneMember')) : null,
+          manage && form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-model-form', autoComplete: 'off' },
+            field('baseUrl', t('mdl.baseUrl'), { required: true, type: 'url' }),
+            field('modelId', t('mdl.modelId'), { required: true }),
+            field('apiKey', t('mdl.apiKey'), { type: 'password', placeholder: data.hasKey ? t('mdl.apiKeyKeep') : '', autoComplete: 'new-password' }),
+            h('div', { className: 'apd-mdl-grid' },
+              field('contextWindow', t('mdl.context'), { type: 'number', min: 4096 }),
+              field('maxTokens', t('mdl.maxTokens'), { type: 'number', min: 256 })),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'aipaddle-model-save' }, t('mdl.save')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-test', onClick: test }, t('mdl.test')),
+              data.source === 'org' ? (confirming
+                ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: clear }, t('mdl.confirmClear'))
+                : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setConfirming(true) }, t('mdl.clear'))) : null)) : null)),
+        document.body)
+    }
+
     function McpDialog(props) {
       const t = props.t
       const [data, setData] = React.useState(null)
@@ -562,6 +635,7 @@ window.__ModuleLoader__.load({
       const [kbOpen, setKbOpen] = React.useState(false)
       const [skOpen, setSkOpen] = React.useState(false)
       const [mcpOpen, setMcpOpen] = React.useState(false)
+      const [modelOpen, setModelOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -579,6 +653,7 @@ window.__ModuleLoader__.load({
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
               : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-skills-button', onClick: () => { setSkOpen(true); setOpen(false) } }, t('skills')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-button', onClick: () => { setModelOpen(true); setOpen(false) } }, t('model')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
@@ -590,6 +665,7 @@ window.__ModuleLoader__.load({
         kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
         mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
+        modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

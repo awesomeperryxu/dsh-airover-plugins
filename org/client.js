@@ -45,6 +45,12 @@ window.__ModuleLoader__.load({
       'sk.on': '已启用', 'sk.off': '已停用', 'sk.edit': '编辑', 'sk.enable': '启用', 'sk.disable': '停用', 'sk.delete': '删除', 'sk.confirmDelete': '确定删除这个技能？',
       'sk.name': '技能名（小写字母、数字、连字符，如 weekly-report）', 'sk.desc': '说明：做什么、什么时候用（智能体据此判断）', 'sk.body': '技能内容（Markdown：步骤、格式要求、示例）',
       'sk.save': '保存并发布', 'sk.cancel': '取消', 'sk.empty': '组织还没有发布技能', 'sk.error': '技能加载失败',
+      mcp: 'MCP 服务', 'mcp.title': '组织 MCP 服务', 'mcp.subtitle': '登记远程 MCP 服务后，所有成员的智能体自动获得其工具（mcp__名称__工具）。鉴权头加密保存，成员拿不到。',
+      'mcp.readonly': '以下 MCP 服务由管理员或 AI 业务伙伴登记，智能体可直接调用。', 'mcp.new': '登记服务',
+      'mcp.col.name': '名称', 'mcp.col.desc': '说明', 'mcp.col.url': '地址', 'mcp.col.headers': '鉴权头', 'mcp.col.status': '状态',
+      'mcp.name': '名称（小写字母、数字、- 或 _，如 crm）', 'mcp.desc': '说明（可选）', 'mcp.url': 'MCP 地址（https://…，streamable-http）',
+      'mcp.headers': '鉴权头，每行一个，如 Authorization: Bearer xxx', 'mcp.headersKeep': '留空则保留现有鉴权头', 'mcp.confirmDelete': '确定删除这个 MCP 服务？',
+      'mcp.empty': '组织还没有登记 MCP 服务', 'mcp.error': 'MCP 服务加载失败', 'mcp.save': '保存', 'mcp.badHeader': '鉴权头格式应为「名称: 值」',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -83,6 +89,12 @@ window.__ModuleLoader__.load({
       'sk.on': 'Enabled', 'sk.off': 'Disabled', 'sk.edit': 'Edit', 'sk.enable': 'Enable', 'sk.disable': 'Disable', 'sk.delete': 'Delete', 'sk.confirmDelete': 'Delete this skill?',
       'sk.name': 'Name (lowercase letters, digits, hyphens, e.g. weekly-report)', 'sk.desc': 'Description: what it does and when to use it', 'sk.body': 'Instructions (Markdown: steps, format, examples)',
       'sk.save': 'Save and publish', 'sk.cancel': 'Cancel', 'sk.empty': 'No skills published yet', 'sk.error': 'Could not load skills',
+      mcp: 'MCP servers', 'mcp.title': 'Organization MCP servers', 'mcp.subtitle': "Register a remote MCP server and every member's agent gets its tools (mcp__name__tool). Auth headers are stored encrypted and never reach members.",
+      'mcp.readonly': 'Admins and AI business partners register these MCP servers; the agent can call them directly.', 'mcp.new': 'Register server',
+      'mcp.col.name': 'Name', 'mcp.col.desc': 'Description', 'mcp.col.url': 'URL', 'mcp.col.headers': 'Auth headers', 'mcp.col.status': 'Status',
+      'mcp.name': 'Name (lowercase letters, digits, - or _, e.g. crm)', 'mcp.desc': 'Description (optional)', 'mcp.url': 'MCP URL (https://…, streamable-http)',
+      'mcp.headers': 'Auth headers, one per line, e.g. Authorization: Bearer xxx', 'mcp.headersKeep': 'Leave empty to keep the current headers', 'mcp.confirmDelete': 'Delete this MCP server?',
+      'mcp.empty': 'No MCP servers registered yet', 'mcp.error': 'Could not load MCP servers', 'mcp.save': 'Save', 'mcp.badHeader': 'Use "Name: value" for each header',
     }
 
     const STYLES = `
@@ -473,6 +485,73 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    /** 「名称: 值」逐行解析；返回 null 表示格式不对 */
+    function parseHeaders(text) {
+      const out = {}
+      for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
+        const i = line.indexOf(':')
+        if (i <= 0) return null
+        out[line.slice(0, i).trim()] = line.slice(i + 1).trim()
+      }
+      return out
+    }
+
+    function McpDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/mcp').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('mcp.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const save = e => {
+        e.preventDefault()
+        const headers = form.headers.trim() ? parseHeaders(form.headers) : undefined
+        if (headers === null) { setMsg({ kind: 'error', text: t('mcp.badHeader') }); return }
+        act(form.id
+          ? api('PATCH', `/__aipaddle/api/mcp/${form.id}`, { description: form.description, url: form.url, ...(headers ? { headers } : {}) })
+          : api('POST', '/__aipaddle/api/mcp', { name: form.name, description: form.description, url: form.url, headers: headers ?? {} }))
+      }
+      const manage = data?.canManage
+      const cols = manage ? ['name', 'desc', 'url', 'headers', 'status'] : ['name', 'desc']
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('mcp.title'), 'data-testid': 'aipaddle-mcp-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('mcp.title')), h('p', null, data && !manage ? t('mcp.readonly') : t('mcp.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              manage ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-mcp-new', onClick: () => setForm({ name: '', description: '', url: 'https://', headers: '' }) }, t('mcp.new')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, cols.map(k => h('th', { key: k }, t(`mcp.col.${k}`))), manage ? h('th', null, t('col.action')) : null)),
+            h('tbody', null, (data?.servers ?? []).map(s => h('tr', { key: s.id, 'data-testid': `mcp-row-${s.name}` },
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, s.name),
+              h('td', null, s.description || '—'),
+              manage ? h('td', { style: { fontFamily: 'ui-monospace, monospace', wordBreak: 'break-all' } }, s.url) : null,
+              manage ? h('td', { className: 'apd-m-off' }, s.headerNames.length ? s.headerNames.join(', ') : '—') : null,
+              manage ? h('td', { className: s.enabled ? '' : 'apd-m-off' }, t(s.enabled ? 'sk.on' : 'sk.off')) : null,
+              manage ? h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm({ id: s.id, name: s.name, description: s.description, url: s.url, headers: '', headerNames: s.headerNames }) }, t('sk.edit')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => act(api('PATCH', `/__aipaddle/api/mcp/${s.id}`, { enabled: !s.enabled })) }, t(s.enabled ? 'sk.disable' : 'sk.enable')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('mcp.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/mcp/${s.id}`)) } }, t('sk.delete')))) : null)))),
+          data && data.servers.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('mcp.empty')) : null,
+          form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-mcp-form' },
+            h('input', { required: true, placeholder: t('mcp.name'), 'aria-label': t('mcp.name'), value: form.name, disabled: !!form.id, pattern: '[a-z0-9]+([\\-_][a-z0-9]+)*', maxLength: 32, onChange: e => setForm({ ...form, name: e.target.value }) }),
+            h('input', { placeholder: t('mcp.desc'), 'aria-label': t('mcp.desc'), value: form.description, onChange: e => setForm({ ...form, description: e.target.value }) }),
+            h('input', { required: true, type: 'url', placeholder: t('mcp.url'), 'aria-label': t('mcp.url'), value: form.url, onChange: e => setForm({ ...form, url: e.target.value }) }),
+            h('textarea', { placeholder: form.id ? `${t('mcp.headersKeep')}${form.headerNames?.length ? `（${form.headerNames.join(', ')}）` : ''}` : t('mcp.headers'), 'aria-label': t('mcp.headers'), value: form.headers, autoComplete: 'off', spellCheck: false, style: { minHeight: 80, fontFamily: 'ui-monospace, monospace' }, onChange: e => setForm({ ...form, headers: e.target.value }) }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary' }, t('mcp.save')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -482,6 +561,7 @@ window.__ModuleLoader__.load({
       const [auditing, setAuditing] = React.useState(false)
       const [kbOpen, setKbOpen] = React.useState(false)
       const [skOpen, setSkOpen] = React.useState(false)
+      const [mcpOpen, setMcpOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -499,6 +579,7 @@ window.__ModuleLoader__.load({
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
               : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-skills-button', onClick: () => { setSkOpen(true); setOpen(false) } }, t('skills')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
@@ -508,6 +589,7 @@ window.__ModuleLoader__.load({
         auditing ? h(AuditDialog, { t, onClose: () => setAuditing(false) }) : null,
         kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
+        mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

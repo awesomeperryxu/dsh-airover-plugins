@@ -680,6 +680,12 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'aipaddle-org: dictionaries')
         const t = ctx.locale.bind(NS)
+        // 成员用不了插件市场与自动化任务：等 ui-sidebar 挂载后从侧栏和 More 菜单隐藏这两个入口。
+        ctx.inject(['sidebarPanels'], (scope) => {
+          scope.effect(() => {
+            scope.sidebarPanels.hide(['plugins', 'schedules'])
+          }, 'aipaddle-org: hidden panels')
+        })
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: PANEL_ID, locale: NS, inject: () => ({ t }),
         }, OrgAction))

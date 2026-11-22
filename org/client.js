@@ -112,6 +112,19 @@ window.__ModuleLoader__.load({
       'wf.output': '输出', 'wf.steps': '步骤', 'wf.step.node': '节点', 'wf.step.type': '类型', 'wf.step.result': '结果', 'wf.step.tokens': 'tokens',
       'wf.ok': '成功', 'wf.failed': '失败', 'wf.ms': '耗时 {ms} ms', 'wf.history': '最近运行', 'wf.noHistory': '还没有运行记录',
       'wf.badInput': '请输入运行内容',
+      'wf.triggers': '触发器', 'wf.triggersTitle': '「{name}」的触发器',
+      'wf.trgHint': '定时与 Webhook 都由网关执行，成员不在线、容器被回收也照常触发。',
+      'wf.trg.kind': '类型', 'wf.trg.cond': '条件', 'wf.trg.state': '状态', 'wf.trg.next': '下次运行', 'wf.trg.last': '最近触发', 'wf.trg.action': '操作',
+      'wf.trg.schedule': '定时', 'wf.trg.webhook': 'Webhook',
+      'wf.trg.on': '已启用', 'wf.trg.off': '已停用', 'wf.trg.enable': '启用', 'wf.trg.disable': '停用',
+      'wf.trg.cron': 'cron（分 时 日 月 周，东八区）', 'wf.trg.input': '定时输入（可选，默认「定时触发」）',
+      'wf.trg.create': '新建触发器', 'wf.trg.rotate': '重置令牌', 'wf.trg.delete': '删除',
+      'wf.trg.confirmDelete': '确定删除这个触发器？', 'wf.trg.empty': '还没有触发器',
+      'wf.trg.tokenOnce': '地址里的令牌只显示这一次，请立刻复制；丢了只能重置。Webhook 请求体可为纯文本或 {"input":"…"}。',
+      'wf.trg.copy': '复制', 'wf.trg.copied': '已复制',
+      'wf.trg.status.skipped': '工作流停用，已跳过', 'wf.trg.status.busy': '上一次还在运行',
+      'wf.trg.status.no_actor': '没有可用的执行人', 'wf.trg.status.cron_invalid': 'cron 无效，已停用',
+      'wf.trg.webhookHint': '建好之后会给出一个一次性地址，外部系统 POST 它就能触发这个工作流。',
       'act.workflow.create': '新建工作流', 'act.workflow.update': '修改工作流', 'act.workflow.delete': '删除工作流', 'act.workflow.run': '运行工作流',
     }
     const en = {
@@ -218,6 +231,19 @@ window.__ModuleLoader__.load({
       'wf.output': 'Output', 'wf.steps': 'Steps', 'wf.step.node': 'Node', 'wf.step.type': 'Type', 'wf.step.result': 'Result', 'wf.step.tokens': 'tokens',
       'wf.ok': 'Succeeded', 'wf.failed': 'Failed', 'wf.ms': 'Took {ms} ms', 'wf.history': 'Recent runs', 'wf.noHistory': 'No runs yet',
       'wf.badInput': 'Enter some input',
+      'wf.triggers': 'Triggers', 'wf.triggersTitle': 'Triggers for “{name}”',
+      'wf.trgHint': 'Schedules and webhooks run in the gateway, so they still fire while members are offline or containers are reclaimed.',
+      'wf.trg.kind': 'Type', 'wf.trg.cond': 'Rule', 'wf.trg.state': 'State', 'wf.trg.next': 'Next run', 'wf.trg.last': 'Last fired', 'wf.trg.action': 'Actions',
+      'wf.trg.schedule': 'Schedule', 'wf.trg.webhook': 'Webhook',
+      'wf.trg.on': 'Enabled', 'wf.trg.off': 'Disabled', 'wf.trg.enable': 'Enable', 'wf.trg.disable': 'Disable',
+      'wf.trg.cron': 'cron (min hour day month weekday, UTC+8)', 'wf.trg.input': 'Scheduled input (optional, defaults to “定时触发”)',
+      'wf.trg.create': 'New trigger', 'wf.trg.rotate': 'Rotate token', 'wf.trg.delete': 'Delete',
+      'wf.trg.confirmDelete': 'Delete this trigger?', 'wf.trg.empty': 'No triggers yet',
+      'wf.trg.tokenOnce': 'The token in this URL is shown only once — copy it now; if lost, rotate. Webhook body can be plain text or {"input":"…"}.',
+      'wf.trg.copy': 'Copy', 'wf.trg.copied': 'Copied',
+      'wf.trg.status.skipped': 'Workflow disabled, skipped', 'wf.trg.status.busy': 'Previous run still going',
+      'wf.trg.status.no_actor': 'No eligible runner', 'wf.trg.status.cron_invalid': 'Invalid cron, disabled',
+      'wf.trg.webhookHint': 'Creating one returns a one-time URL; POST to it from any external system to run this workflow.',
       'act.workflow.create': 'Created workflow', 'act.workflow.update': 'Changed workflow', 'act.workflow.delete': 'Deleted workflow', 'act.workflow.run': 'Ran workflow',
     }
 
@@ -1224,12 +1250,88 @@ window.__ModuleLoader__.load({
           h('span', null, `${r.steps} ${t('wf.steps')}`)))))
     }
 
+    function TriggersDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [kind, setKind] = React.useState('schedule')
+      const [cron, setCron] = React.useState('0 9 * * 1-5')
+      const [input, setInput] = React.useState('')
+      const [fresh, setFresh] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const load = React.useCallback(() => api('GET', `/__aipaddle/api/workflows/${props.wf.id}/triggers`)
+        .then(setData).catch(e => setMsg({ kind: 'error', text: e.message })), [props.wf.id])
+      React.useEffect(() => { load() }, [load])
+      const create = () => {
+        setMsg({ kind: 'info', text: t('saving') })
+        const body = kind === 'schedule' ? { kind, cron, input } : { kind }
+        api('POST', `/__aipaddle/api/workflows/${props.wf.id}/triggers`, body)
+          .then(d => {
+            if (d.token) { setFresh({ token: d.token }); setCopied(false) }
+            setMsg({ kind: 'info', text: t('saved') })
+            return load()
+          })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const patch = (tr, body) => api('PATCH', `/__aipaddle/api/triggers/${tr.id}`, body).then(load)
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const rotate = tr => api('POST', `/__aipaddle/api/triggers/${tr.id}/rotate`)
+        .then(d => { setFresh({ token: d.token }); setCopied(false); return load() })
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const remove = tr => {
+        if (!window.confirm(t('wf.trg.confirmDelete'))) return
+        api('DELETE', `/__aipaddle/api/triggers/${tr.id}`).then(load).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const statusText = s => !s ? '—' : s === 'succeeded' ? t('wf.ok') : s === 'failed' ? t('wf.failed')
+        : ({ 'skipped:disabled': t('wf.trg.status.skipped'), busy: t('wf.trg.status.busy'), no_actor: t('wf.trg.status.no_actor'), cron_invalid: t('wf.trg.status.cron_invalid') })[s] ?? s
+      const url = fresh ? `${window.location.origin}/__aipaddle/webhooks/${fresh.token}` : ''
+      const copy = () => {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => setCopied(true)).catch(() => setCopied(false))
+      }
+      const rows = (data?.triggers ?? []).map(tr => h('tr', { key: tr.id, 'data-testid': `trigger-row-${tr.id}` },
+        h('td', null, t(tr.kind === 'schedule' ? 'wf.trg.schedule' : 'wf.trg.webhook')),
+        h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, tr.kind === 'schedule' ? tr.cron : `${tr.secretPrefix ?? ''}…`),
+        h('td', { className: tr.enabled ? '' : 'apd-m-off' }, t(tr.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+        h('td', { className: 'apd-m-off' }, tr.kind === 'schedule' ? fmtAt(tr.nextRunAt) : '—'),
+        h('td', { className: 'apd-m-off' }, tr.lastFiredAt ? `${fmtAt(tr.lastFiredAt)} · ${statusText(tr.lastStatus)}` : '—'),
+        h('td', null, h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-toggle-${tr.id}`, onClick: () => patch(tr, { enabled: !tr.enabled }) }, t(tr.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+          tr.kind === 'webhook' ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-rotate-${tr.id}`, onClick: () => rotate(tr) }, t('wf.trg.rotate')) : null,
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-delete-${tr.id}`, onClick: () => remove(tr) }, t('wf.trg.delete'))))))
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-back', onClick: props.onBack }, `← ${t('wf.back')}`)),
+        h('p', { className: 'apd-m-off' }, t('wf.trgHint')),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        fresh ? h('div', { className: 'apd-wf-panel', 'data-testid': 'trigger-fresh' },
+          h('p', { className: 'apd-m-msg', 'data-kind': 'info', role: 'status' }, t('wf.trg.tokenOnce')),
+          h('input', { readOnly: true, value: url, 'data-testid': 'trigger-url', onFocus: e => e.target.select(), style: { width: '100%' } }),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'trigger-copy', onClick: copy }, copied ? t('wf.trg.copied') : t('wf.trg.copy')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setFresh(null) }, t('close')))) : null,
+        h('div', { className: 'apd-wf-panel', style: { marginTop: 12 } },
+          h('h3', null, t('wf.trg.create')),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: kind === 'schedule' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-kind-schedule', onClick: () => setKind('schedule') }, t('wf.trg.schedule')),
+            h('button', { type: 'button', className: kind === 'webhook' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-kind-webhook', onClick: () => setKind('webhook') }, t('wf.trg.webhook'))),
+          kind === 'schedule' ? h(React.Fragment, null,
+            h('label', null, t('wf.trg.cron'), h('input', { value: cron, 'data-testid': 'trigger-cron', maxLength: 64, onChange: e => setCron(e.target.value) })),
+            h('label', null, t('wf.trg.input'), h('input', { value: input, maxLength: 8000, onChange: e => setInput(e.target.value) })))
+            : h('p', { className: 'apd-m-off' }, t('wf.trg.webhookHint')),
+          h('div', null, h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'trigger-create', onClick: create }, t('wf.trg.create')))),
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['kind', 'cond', 'state', 'next', 'last', 'action'].map(k => h('th', { key: k }, t(`wf.trg.${k}`))))),
+          h('tbody', null, rows)),
+        data && rows.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, t('wf.trg.empty')) : null)
+    }
+
     function WorkflowDialog(props) {
       const t = props.t
       const [data, setData] = React.useState(null)
       const [msg, setMsg] = React.useState(null)
       const [editing, setEditing] = React.useState(null)
       const [running, setRunning] = React.useState(null)
+      const [trgFor, setTrgFor] = React.useState(null)
       const load = React.useCallback(() => api('GET', '/__aipaddle/api/workflows').then(setData)
         .catch(e => setMsg({ kind: 'error', text: `${t('wf.error')}：${e.message}` })), [])
       React.useEffect(() => { load() }, [load])
@@ -1238,11 +1340,12 @@ window.__ModuleLoader__.load({
           if (e.key !== 'Escape') return
           if (editing) setEditing(null)
           else if (running) setRunning(null)
+          else if (trgFor) setTrgFor(null)
           else props.onClose()
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-      }, [editing, running])
+      }, [editing, running, trgFor])
       const edit = w => api('GET', `/__aipaddle/api/workflows/${w.id}`)
         .then(full => setEditing({ id: full.id, name: full.name, description: full.description, enabled: full.enabled, definition: full.definition }))
         .catch(e => setMsg({ kind: 'error', text: e.message }))
@@ -1261,20 +1364,24 @@ window.__ModuleLoader__.load({
         cell(w),
         h('td', null, h('div', { className: 'apd-u-bar' },
           h('button', { type: 'button', className: 'apd-org-primary', disabled: !w.enabled, 'data-testid': `workflow-run-${w.name}`, onClick: () => setRunning(w) }, t('wf.run')),
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `workflow-triggers-${w.name}`, onClick: () => setTrgFor(w) }, t('wf.triggers')) : null,
           manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => edit(w) }, t('wf.edit')) : null,
           manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => remove(w) }, t('wf.delete')) : null))))
       return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
         h('style', null, STYLES),
         h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('wf.title'), 'data-testid': 'aipaddle-workflows-dialog', style: editing ? { width: 'min(1180px, 100%)' } : null },
           h('div', { className: 'apd-m-head' },
-            h('div', null, h('h2', null, editing ? (editing.id ? t('wf.edit') : t('wf.new')) : running ? t('wf.runTitle').replace('{name}', running.name) : t('wf.title')),
-              h('p', null, data && !manage && !editing && !running ? t('wf.readonly') : t('wf.subtitle'))),
+            h('div', null, h('h2', null, editing ? (editing.id ? t('wf.edit') : t('wf.new'))
+              : running ? t('wf.runTitle').replace('{name}', running.name)
+              : trgFor ? t('wf.triggersTitle').replace('{name}', trgFor.name) : t('wf.title')),
+              h('p', null, data && !manage && !editing && !running && !trgFor ? t('wf.readonly') : t('wf.subtitle'))),
             h('div', { className: 'apd-u-bar' },
-              manage && !editing && !running ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-new', onClick: () => setEditing(blankWorkflow()) }, t('wf.new')) : null,
+              manage && !editing && !running && !trgFor ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-new', onClick: () => setEditing(blankWorkflow()) }, t('wf.new')) : null,
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
           msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
           editing ? h(WorkflowEditor, { t, initial: editing, onBack: () => setEditing(null), onSaved: () => { setEditing(null); load() } })
             : running ? h(WorkflowRunner, { t, wf: running, onBack: () => { setRunning(null); load() } })
+            : trgFor ? h(TriggersDialog, { t, wf: trgFor, onBack: () => setTrgFor(null) })
             : h(React.Fragment, null,
               h('table', { className: 'apd-m-table' },
                 h('thead', null, h('tr', null, ['name', 'nodes', 'status', 'version', 'by', 'last'].map(k => h('th', { key: k }, t(`wf.col.${k}`))), h('th', null, t('col.action')))),

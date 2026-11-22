@@ -81,6 +81,36 @@ function kbTool() {
   })
 }
 
+// 自动化任务：把最近一次到期时刻报给 supervisor，容器还活着时由它把被回收的成员进程提前拉起来
+const SCHEDULE_REPORT_URL = 'http://127.0.0.1:8080/__supervisor/schedule/next'
+const REPORT_FALLBACK_MS = 10 * 60_000
+
+function nextDueAt(entries) {
+  let next
+  for (const e of entries) {
+    if (e.status !== 'active' || !e.scheduledAt) continue
+    const floor = e.deliveryFloorEndsAt ? Date.parse(e.deliveryFloorEndsAt) : 0
+    const at = Math.max(Date.parse(e.scheduledAt), Number.isFinite(floor) ? floor : 0)
+    if (Number.isFinite(at) && (next === undefined || at < next)) next = at
+  }
+  return next === undefined ? null : new Date(next).toISOString()
+}
+
+async function reportSchedule(c) {
+  const token = process.env.AIPADDLE_SCHEDULE_TOKEN
+  if (!token) return
+  try {
+    const nextDue = nextDueAt(await c.schedule.catalog())
+    await fetch(SCHEDULE_REPORT_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-aipaddle-service': token },
+      body: JSON.stringify({ nextDueAt: nextDue }),
+    })
+  } catch (e) {
+    c.logger?.warn?.('aipaddle-org: 上报自动化任务到期时间失败', e)
+  }
+}
+
 export function apply(ctx) {
   ctx.inject(['workspaceRegistry'], (c) => {
     ensureDefaultWorkspace(c).catch(e => c.logger?.warn?.('aipaddle-org: 默认工作区创建失败', e))
@@ -95,6 +125,17 @@ export function apply(ctx) {
         res.end(JSON.stringify(me ?? { error: 'identity_unavailable' }))
       },
     }), 'aipaddle-org: identity route')
+  })
+  ctx.inject(['schedule'], (c) => {
+    const report = () => { void reportSchedule(c) }
+    c.on('schedule/changed', report)
+    report()
+    // 兜底：漏掉一次变更通知也能在一轮内自愈
+    c.effect(() => {
+      const timer = setInterval(report, REPORT_FALLBACK_MS)
+      timer.unref?.()
+      return () => clearInterval(timer)
+    }, 'aipaddle-org: schedule report fallback')
   })
   ctx.inject(['tools'], (c) => {
     c.effect(() => c.tools.register(kbTool()), 'aipaddle-org: kb_search tool')

@@ -92,6 +92,26 @@ window.__ModuleLoader__.load({
       'tk.ph.title': '任务标题：一句话说清要做什么', 'tk.ph.detail': '说明（可选）：步骤、验收标准',
       'tk.save': '创建任务', 'tk.saveEdit': '保存', 'tk.edit': '编辑', 'tk.delete': '删除',
       'tk.confirmDelete': '确定删除这个任务？',
+      'act.project.create': '新建项目', 'act.project.update': '修改项目', 'act.project.delete': '删除项目',
+      'act.milestone.create': '添加里程碑', 'act.milestone.update': '修改里程碑', 'act.milestone.delete': '删除里程碑',
+      pm: '项目',
+      'pm.heading': '项目视图', 'pm.subtitle': '把任务组织成项目：负责人、起止日期、里程碑；健康度与周报按确定规则自动算。',
+      'pm.readonly': '本组织共享项目视图；修改项目需要是创建者、负责人或管理员。',
+      'pm.new': '新建项目', 'pm.empty': '还没有项目', 'pm.error': '项目加载失败',
+      'pm.col.name': '项目', 'pm.col.owner': '负责人', 'pm.col.health': '健康度', 'pm.col.tasks': '任务', 'pm.col.ms': '里程碑', 'pm.col.due': '截止', 'pm.col.action': '操作',
+      'pm.state.on_track': '正常', 'pm.state.at_risk': '有风险', 'pm.state.overdue': '已延期', 'pm.state.archived': '已归档',
+      'pm.daysLeft': '距截止 {n} 天', 'pm.overdueDays': '已超期 {n} 天', 'pm.noDue': '未设截止', 'pm.noOwner': '未指派',
+      'pm.progress': '{done}/{total} 完成',
+      'pm.open': '打开', 'pm.back': '返回列表', 'pm.edit': '编辑', 'pm.archive': '归档', 'pm.unarchive': '取消归档', 'pm.delete': '删除',
+      'pm.confirmDelete': '确定删除这个项目？项目下的任务不会被删除，只会解除关联。',
+      'pm.name': '项目名称', 'pm.desc': '项目说明（可选）', 'pm.owner': '负责人', 'pm.start': '开始日期', 'pm.due': '截止日期', 'pm.status': '项目状态',
+      'pm.leaveOwner': '暂不指派', 'pm.save': '保存', 'pm.saveNew': '创建项目', 'pm.cancel': '取消',
+      'pm.ms.add': '添加里程碑', 'pm.ms.title': '里程碑名称（如：需求评审完成）', 'pm.ms.due': '目标日期', 'pm.ms.empty': '还没有里程碑',
+      'pm.ms.toggle': '切换完成状态', 'pm.ms.delete': '删除里程碑', 'pm.ms.confirmDelete': '删除这个里程碑？',
+      'pm.ms.st.open': '未完成', 'pm.ms.st.done': '已完成',
+      'pm.tasks': '项目任务', 'pm.tasks.empty': '这个项目还没有任务', 'pm.tasks.hint': '在任务板新建任务时选「所属项目」即可归入。',
+      'pm.report': '项目周报', 'pm.copy': '复制周报', 'pm.copied': '已复制',
+      'pm.project': '所属项目', 'pm.noProject': '不归入项目',
       wf: '工作流',
       'wf.title': '组织工作流', 'wf.subtitle': '用画布把开始、模型、条件与结束串起来；由网关执行，运行轨迹与模型用量都会入库。',
       'wf.readonly': '你可以运行已启用的工作流；新建、修改与删除由管理员或 AI 业务伙伴操作。',
@@ -211,6 +231,26 @@ window.__ModuleLoader__.load({
       'tk.ph.title': 'Task title: one line on what needs doing', 'tk.ph.detail': 'Details (optional): steps, acceptance criteria',
       'tk.save': 'Create task', 'tk.saveEdit': 'Save', 'tk.edit': 'Edit', 'tk.delete': 'Delete',
       'tk.confirmDelete': 'Delete this task?',
+      'act.project.create': 'Created project', 'act.project.update': 'Changed project', 'act.project.delete': 'Deleted project',
+      'act.milestone.create': 'Added milestone', 'act.milestone.update': 'Changed milestone', 'act.milestone.delete': 'Deleted milestone',
+      pm: 'Projects',
+      'pm.heading': 'Project view', 'pm.subtitle': 'Group tasks into projects with an owner, dates and milestones; health and the weekly report are computed deterministically.',
+      'pm.readonly': 'Projects are shared across the organization; only the creator, owner or an admin can edit one.',
+      'pm.new': 'New project', 'pm.empty': 'No projects yet', 'pm.error': 'Could not load projects',
+      'pm.col.name': 'Project', 'pm.col.owner': 'Owner', 'pm.col.health': 'Health', 'pm.col.tasks': 'Tasks', 'pm.col.ms': 'Milestones', 'pm.col.due': 'Due', 'pm.col.action': 'Action',
+      'pm.state.on_track': 'On track', 'pm.state.at_risk': 'At risk', 'pm.state.overdue': 'Overdue', 'pm.state.archived': 'Archived',
+      'pm.daysLeft': '{n} days left', 'pm.overdueDays': '{n} days overdue', 'pm.noDue': 'No due date', 'pm.noOwner': 'Unassigned',
+      'pm.progress': '{done}/{total} done',
+      'pm.open': 'Open', 'pm.back': 'Back to list', 'pm.edit': 'Edit', 'pm.archive': 'Archive', 'pm.unarchive': 'Unarchive', 'pm.delete': 'Delete',
+      'pm.confirmDelete': 'Delete this project? Its tasks are kept and only unlinked.',
+      'pm.name': 'Project name', 'pm.desc': 'Description (optional)', 'pm.owner': 'Owner', 'pm.start': 'Start date', 'pm.due': 'Due date', 'pm.status': 'Status',
+      'pm.leaveOwner': 'Leave unassigned', 'pm.save': 'Save', 'pm.saveNew': 'Create project', 'pm.cancel': 'Cancel',
+      'pm.ms.add': 'Add milestone', 'pm.ms.title': 'Milestone name (e.g. design review passed)', 'pm.ms.due': 'Target date', 'pm.ms.empty': 'No milestones yet',
+      'pm.ms.toggle': 'Toggle done', 'pm.ms.delete': 'Delete milestone', 'pm.ms.confirmDelete': 'Delete this milestone?',
+      'pm.ms.st.open': 'Open', 'pm.ms.st.done': 'Done',
+      'pm.tasks': 'Project tasks', 'pm.tasks.empty': 'No tasks in this project yet', 'pm.tasks.hint': 'Pick the project when creating a task on the task board.',
+      'pm.report': 'Weekly report', 'pm.copy': 'Copy report', 'pm.copied': 'Copied',
+      'pm.project': 'Project', 'pm.noProject': 'No project',
       wf: 'Workflows',
       'wf.title': 'Organization workflows', 'wf.subtitle': 'Chain start, model, condition and end nodes on a canvas. The gateway runs them; every run and model call is recorded.',
       'wf.readonly': 'You can run enabled workflows. Admins and AI business partners create and edit them.',
@@ -315,6 +355,15 @@ window.__ModuleLoader__.load({
 .apd-wf-panel input, .apd-wf-panel select, .apd-wf-panel textarea { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
 .apd-wf-panel textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .apd-wf-out { white-space: pre-wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 260px; overflow: auto; }
+.apd-pm-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); }
+.apd-pm-badge[data-state=on_track] { color: #15803d; border-color: rgba(21,128,61,.3); background: rgba(21,128,61,.08); }
+.apd-pm-badge[data-state=at_risk] { color: #b45309; border-color: rgba(180,83,9,.3); background: rgba(180,83,9,.08); }
+.apd-pm-badge[data-state=overdue] { color: #b91c1c; border-color: rgba(185,28,28,.3); background: rgba(185,28,28,.08); }
+.apd-pm-badge[data-state=archived] { color: var(--dsw-alias-label-secondary); }
+.apd-pm-report { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.7; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 220px; overflow: auto; margin: 0; }
+.apd-pm-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 820px) { .apd-pm-grid { grid-template-columns: 1fr; } }
+.apd-pm-block { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
 `
 
     function OrgIcon() {
@@ -941,26 +990,28 @@ window.__ModuleLoader__.load({
       const [scope, setScope] = React.useState('all')
       const [msg, setMsg] = React.useState(null)
       const [form, setForm] = React.useState(null)
+      const [projects, setProjects] = React.useState([])
       const load = React.useCallback(() => api('GET', `/__aipaddle/api/tasks?scope=${scope}`).then(setData).catch(e => setMsg({ kind: 'error', text: `${t('tk.error')}：${e.message}` })), [scope])
       React.useEffect(() => { load() }, [load])
+      React.useEffect(() => { api('GET', '/__aipaddle/api/projects').then(d => setProjects(d.projects ?? [])).catch(() => {}) }, [])
       React.useEffect(() => {
         const onKey = e => { if (e.key === 'Escape') props.onClose() }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [])
       const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
-      const newForm = () => setForm({ title: '', detail: '', priority: 'normal', dueAt: '', assignee: 'self' })
+      const newForm = () => setForm({ title: '', detail: '', priority: 'normal', dueAt: '', assignee: 'self', project: '' })
       const editForm = task => {
         const assignee = task.assignee ? `${task.assignee.kind === 'agent' ? 'a' : 'u'}:${task.assignee.id}` : 'none'
         setForm({
           id: task.id, title: task.title, detail: task.detail, priority: task.priority,
           dueAt: task.dueAt ? task.dueAt.slice(0, 10) : '',
-          assignee, initialAssignee: assignee,
+          assignee, initialAssignee: assignee, project: task.project?.id ?? '',
         })
       }
       const save = e => {
         e.preventDefault()
-        const body = { title: form.title, detail: form.detail, priority: form.priority, dueAt: form.dueAt || null }
+        const body = { title: form.title, detail: form.detail, priority: form.priority, dueAt: form.dueAt || null, projectId: form.project || null }
         if (form.assignee === 'none') { body.assigneeUserId = null; body.assigneeAgentId = null }
         else if (form.assignee === 'self') { if (form.id) body.assigneeUserId = me.userId }
         else {
@@ -1003,6 +1054,7 @@ window.__ModuleLoader__.load({
             h('tbody', null, (data?.tasks ?? []).map(task => h('tr', { key: task.id, 'data-testid': `task-row-${task.title}` },
             h('td', null,
               h('div', { style: { fontWeight: 500 } }, task.title),
+              task.project ? h('div', { className: 'apd-m-off', style: { marginTop: 2 } }, `${t('pm.project')}：${task.project.name}`) : null,
               task.detail ? h('div', { className: 'apd-m-off', style: { whiteSpace: 'pre-wrap', marginTop: 4 } }, task.detail) : null),
             h('td', { className: task.assignee ? '' : 'apd-m-off' }, assigneeLabel(task.assignee)),
             h('td', { className: task.priority === 'high' ? '' : 'apd-m-off' }, t(`tk.pri.${task.priority}`)),
@@ -1022,10 +1074,167 @@ window.__ModuleLoader__.load({
             h('div', { className: 'apd-u-bar' },
               h('select', { 'aria-label': t('tk.col.assignee'), value: form.assignee, onChange: e => setForm({ ...form, assignee: e.target.value }) }, options),
               h('select', { 'aria-label': t('tk.col.priority'), value: form.priority, onChange: e => setForm({ ...form, priority: e.target.value }) }, TASK_PRIORITIES.map(p => h('option', { key: p, value: p }, t(`tk.pri.${p}`)))),
-              h('input', { type: 'date', 'aria-label': t('tk.col.due'), value: form.dueAt, onChange: e => setForm({ ...form, dueAt: e.target.value }) })),
+              h('input', { type: 'date', 'aria-label': t('tk.col.due'), value: form.dueAt, onChange: e => setForm({ ...form, dueAt: e.target.value }) }),
+              h('select', { 'aria-label': t('pm.project'), value: form.project, onChange: e => setForm({ ...form, project: e.target.value }) },
+                h('option', { value: '' }, t('pm.noProject')),
+                projects.map(p => h('option', { key: p.id, value: p.id }, p.name)))),
             h('div', { className: 'apd-u-bar' },
               h('button', { type: 'submit', className: 'apd-org-primary' }, t(form.id ? 'tk.saveEdit' : 'tk.save')),
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),
+        document.body)
+    }
+
+    function ProjectsDialog(props) {
+      const t = props.t
+      const me = props.me
+      const [data, setData] = React.useState(null)
+      const [detail, setDetail] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const [msForm, setMsForm] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/projects').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('pm.error')}：${e.message}` })), [])
+      const open = React.useCallback(id => api('GET', `/__aipaddle/api/projects/${id}`).then(setDetail).catch(e => setMsg({ kind: 'error', text: e.message })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = (p, after) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        p.then(r => { setMsg({ kind: 'info', text: t('saved') }); return after ? after(r) : null }).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const pid = detail?.project.id
+      const reloadDetail = () => pid ? open(pid).then(load) : load()
+      const canEdit = p => me.role === 'Admin' || p.creator.id === me.userId || (p.owner && p.owner.id === me.userId)
+      const canDelete = p => me.role === 'Admin' || p.creator.id === me.userId
+      const badge = (name, health) => h('span', { className: 'apd-pm-badge', 'data-state': health.state, 'data-testid': `pm-health-${name}` }, t(`pm.state.${health.state}`))
+      const dueText = p => p.health.daysLeft === null ? t('pm.noDue')
+        : p.health.daysLeft < 0 ? t('pm.overdueDays').replace('{n}', String(-p.health.daysLeft))
+          : t('pm.daysLeft').replace('{n}', String(p.health.daysLeft))
+      const progress = c => t('pm.progress').replace('{done}', String(c.tasksDone)).replace('{total}', String(c.tasksTotal))
+
+      const newForm = () => setForm({ name: '', description: '', ownerUserId: me.userId, startDate: '', dueDate: '', status: 'active' })
+      const editForm = p => setForm({
+        id: p.id, name: p.name, description: p.description, ownerUserId: p.owner?.id ?? '',
+        startDate: p.startDate ?? '', dueDate: p.dueDate ?? '', status: p.status,
+      })
+      const saveProject = e => {
+        e.preventDefault()
+        const body = { name: form.name, description: form.description, startDate: form.startDate || null, dueDate: form.dueDate || null, ownerUserId: form.ownerUserId || null }
+        if (form.id) body.status = form.status
+        act(form.id ? api('PATCH', `/__aipaddle/api/projects/${form.id}`, body) : api('POST', '/__aipaddle/api/projects', body), () => {
+          setForm(null)
+          return form.id ? reloadDetail() : load()
+        })
+      }
+      const addMilestone = e => {
+        e.preventDefault()
+        act(api('POST', `/__aipaddle/api/projects/${pid}/milestones`, { title: msForm.title, dueDate: msForm.dueDate || null }), () => { setMsForm(null); return reloadDetail() })
+      }
+      const toggleMilestone = m => act(api('PATCH', `/__aipaddle/api/milestones/${m.id}`, { status: m.status === 'done' ? 'open' : 'done' }), reloadDetail)
+      const removeMilestone = m => { if (window.confirm(t('pm.ms.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/milestones/${m.id}`), reloadDetail) }
+      const setTaskStatus = (task, s) => act(api('PATCH', `/__aipaddle/api/tasks/${task.id}`, { status: s }), reloadDetail)
+      const removeProject = p => {
+        if (!window.confirm(t('pm.confirmDelete'))) return
+        act(api('DELETE', `/__aipaddle/api/projects/${p.id}`), () => { setDetail(null); return load() })
+      }
+      const archive = p => act(api('PATCH', `/__aipaddle/api/projects/${p.id}`, { status: p.status === 'archived' ? 'active' : 'archived' }), reloadDetail)
+      const copyReport = () => {
+        navigator.clipboard?.writeText(detail.report).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }).catch(() => setMsg({ kind: 'error', text: t('pm.copy') }))
+      }
+
+      const ownerOptions = [
+        h('option', { key: 'none', value: '' }, t('pm.leaveOwner')),
+        (data?.owners ?? []).map(o => h('option', { key: o.id, value: o.id }, o.name)),
+      ]
+      const projectForm = form ? h('form', { className: 'apd-sk-form', onSubmit: saveProject, 'data-testid': 'aipaddle-projects-form' },
+        h('input', { required: true, placeholder: t('pm.name'), 'aria-label': t('pm.name'), value: form.name, maxLength: 60, onChange: e => setForm({ ...form, name: e.target.value }) }),
+        h('textarea', { placeholder: t('pm.desc'), 'aria-label': t('pm.desc'), value: form.description, maxLength: 2000, style: { minHeight: 70 }, onChange: e => setForm({ ...form, description: e.target.value }) }),
+        h('div', { className: 'apd-u-bar' },
+          h('select', { 'aria-label': t('pm.owner'), value: form.ownerUserId, onChange: e => setForm({ ...form, ownerUserId: e.target.value }) }, ownerOptions),
+          h('input', { type: 'date', 'aria-label': t('pm.start'), value: form.startDate, onChange: e => setForm({ ...form, startDate: e.target.value }) }),
+          h('input', { type: 'date', 'aria-label': t('pm.due'), value: form.dueDate, onChange: e => setForm({ ...form, dueDate: e.target.value }) }),
+          form.id ? h('select', { 'aria-label': t('pm.status'), value: form.status, onChange: e => setForm({ ...form, status: e.target.value }) },
+            ['active', 'archived'].map(s => h('option', { key: s, value: s }, t(`pm.state.${s}`)))) : null),
+        h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'submit', className: 'apd-org-primary' }, t(form.id ? 'pm.save' : 'pm.saveNew')),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('pm.cancel')))) : null
+
+      const listView = [
+        h('div', { className: 'apd-m-head' },
+          h('div', null, h('h2', null, t('pm.heading')), h('p', null, t('pm.subtitle'))),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-projects-new', onClick: newForm }, t('pm.new')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['name', 'owner', 'health', 'tasks', 'ms', 'due', 'action'].map(k => h('th', { key: k }, t(`pm.col.${k}`))))),
+          h('tbody', null, (data?.projects ?? []).map(p => h('tr', { key: p.id, 'data-testid': `pm-row-${p.name}` },
+            h('td', null, h('div', { style: { fontWeight: 500 } }, p.name), p.description ? h('div', { className: 'apd-m-off', style: { marginTop: 4 } }, p.description) : null),
+            h('td', { className: p.owner ? '' : 'apd-m-off' }, p.owner ? p.owner.name : t('pm.noOwner')),
+            h('td', null, badge(p.name, p.health)),
+            h('td', null, progress(p.counts)),
+            h('td', { className: 'apd-m-off' }, `${p.counts.milestonesDone}/${p.counts.milestonesTotal}`),
+            h('td', { className: 'apd-m-off' }, p.dueDate ?? '—'),
+            h('td', null, h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `pm-open-${p.name}`, onClick: () => open(p.id) }, t('pm.open'))))))),
+        data && data.projects.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('pm.empty')) : null,
+        projectForm,
+      ]
+
+      const p = detail.project
+      const detailView = [
+        h('div', { className: 'apd-m-head' },
+          h('div', null,
+            h('div', { className: 'apd-u-bar' }, h('h2', null, p.name), badge(p.name, p.health)),
+            h('p', null, `${dueText(p)} · ${t('pm.col.owner')}：${p.owner ? p.owner.name : t('pm.noOwner')} · ${progress(detail.project.counts)}`)),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-back', onClick: () => { setDetail(null); setForm(null); setMsForm(null); load() } }, t('pm.back')),
+            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(p) }, t('pm.edit')) : null,
+            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => archive(p) }, p.status === 'archived' ? t('pm.unarchive') : t('pm.archive')) : null,
+            canDelete(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => removeProject(p) }, t('pm.delete')) : null,
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        h('div', { className: 'apd-pm-block' },
+          h('div', { className: 'apd-u-bar', style: { justifyContent: 'space-between', marginBottom: 8 } },
+            h('h3', { style: { margin: 0, fontSize: 13, fontWeight: 500 } }, t('pm.report')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-copy', onClick: copyReport }, copied ? t('pm.copied') : t('pm.copy'))),
+          h('pre', { className: 'apd-pm-report', 'data-testid': 'pm-report' }, detail.report)),
+        h('div', { className: 'apd-pm-grid' },
+          h('div', { className: 'apd-pm-block' },
+            h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.col.ms')),
+            detail.milestones.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.ms.empty')) : null,
+            detail.milestones.map(m => h('div', { key: m.id, className: 'apd-u-bar', style: { marginBottom: 6 }, 'data-testid': `pm-ms-${m.title}` },
+              h('button', { type: 'button', className: m.status === 'done' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-toggle-${m.title}`, 'aria-pressed': m.status === 'done', title: t('pm.ms.toggle'), onClick: () => toggleMilestone(m) }, m.status === 'done' ? '✓' : '○'),
+              h('span', { style: { flex: 1, textDecoration: m.status === 'done' ? 'line-through' : 'none' } }, m.title, m.dueDate ? h('span', { className: 'apd-m-off' }, ` · ${m.dueDate}`) : null),
+              canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-del-${m.title}`, title: t('pm.ms.delete'), onClick: () => removeMilestone(m) }, '×') : null)),
+            canEdit(p) ? (msForm ? h('form', { className: 'apd-u-bar', style: { marginTop: 10 }, onSubmit: addMilestone, 'data-testid': 'aipaddle-milestone-form' },
+              h('input', { required: true, placeholder: t('pm.ms.title'), 'aria-label': t('pm.ms.title'), value: msForm.title, maxLength: 60, onChange: e => setMsForm({ ...msForm, title: e.target.value }) }),
+              h('input', { type: 'date', 'aria-label': t('pm.ms.due'), value: msForm.dueDate, onChange: e => setMsForm({ ...msForm, dueDate: e.target.value }) }),
+              h('button', { type: 'submit', className: 'apd-org-primary' }, t('pm.ms.add')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setMsForm(null) }, t('pm.cancel')))
+              : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 10 }, onClick: () => setMsForm({ title: '', dueDate: '' }) }, t('pm.ms.add'))) : null),
+          h('div', { className: 'apd-pm-block' },
+            h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.tasks')),
+            detail.tasks.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.tasks.empty')) : null,
+            detail.tasks.map(task => h('div', { key: task.id, style: { marginBottom: 8 }, 'data-testid': `pm-task-${task.title}` },
+              h('div', { style: { fontWeight: 500, textDecoration: task.status === 'done' ? 'line-through' : 'none' } }, task.title),
+              h('div', { className: 'apd-u-bar', style: { marginTop: 4 } },
+                h('span', { className: 'apd-m-off', style: { fontSize: 12 } }, task.assignee ? task.assignee.name : t('tk.unassigned')),
+                TASK_STATUSES.map(s => h('button', {
+                  key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
+                  'data-testid': `pm-task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
+                  onClick: () => { if (task.status !== s) setTaskStatus(task, s) },
+                }, t(`tk.st.${s}`))))),
+            h('p', { className: 'apd-m-off', style: { marginTop: 10, fontSize: 12 } }, t('pm.tasks.hint'))))),
+        projectForm,
+      ]
+
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('pm.heading'), 'data-testid': 'aipaddle-projects-dialog' },
+          detail ? detailView : listView)),
         document.body)
     }
 
@@ -1402,6 +1611,7 @@ window.__ModuleLoader__.load({
       const [mcpOpen, setMcpOpen] = React.useState(false)
       const [agOpen, setAgOpen] = React.useState(false)
       const [tasksOpen, setTasksOpen] = React.useState(false)
+      const [projectsOpen, setProjectsOpen] = React.useState(false)
       const [modelOpen, setModelOpen] = React.useState(false)
       const [wfOpen, setWfOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
@@ -1426,6 +1636,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-tasks-button', onClick: () => { setTasksOpen(true); setOpen(false) } }, t('tasks')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-projects-button', onClick: () => { setProjectsOpen(true); setOpen(false) } }, t('pm')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
@@ -1438,6 +1649,7 @@ window.__ModuleLoader__.load({
         mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
         agOpen ? h(AgentsDialog, { t, onClose: () => setAgOpen(false) }) : null,
         tasksOpen ? h(TasksDialog, { t, me: state.me, onClose: () => setTasksOpen(false) }) : null,
+        projectsOpen ? h(ProjectsDialog, { t, me: state.me, onClose: () => setProjectsOpen(false) }) : null,
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         h('style', null, STYLES),

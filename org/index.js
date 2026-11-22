@@ -81,6 +81,137 @@ function kbTool() {
   })
 }
 
+/** 任务板同样走成员自己的模型端口（supervisor 转发到网关），写入归属由端口绑定的成员决定。 */
+const TASK_STATUS_LABEL = { todo: '待办', doing: '进行中', done: '已完成' }
+
+async function taskCall(payload, exec) {
+  const url = process.env.AIPADDLE_TASKS_URL
+  if (!url) throw new Error('任务板未启用')
+  const r = await fetch(url, {
+    method: 'POST', signal: exec.signal,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const body = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(body.error ?? `任务板操作失败 ${r.status}`)
+  return body
+}
+
+function taskListTool() {
+  return defineTool({
+    name: 'task_list',
+    description: '查看本组织的团队任务板。数字员工开始一轮工作、或用户问「有什么要做的」时，先用 filter=me 看自己名下待办；'
+      + '也可看未认领任务（filter=open）主动认领。',
+    parameters: {
+      filter: { type: 'string', enum: ['todo', 'me', 'open', 'board'], description: 'todo=我名下与未认领（默认）；me=指派给我；open=未认领；board=全部。' },
+      status: { type: 'string', enum: ['todo', 'doing', 'done'], description: '只看某一状态。' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          tasks: {
+            type: 'array', required: true, items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                id: { type: 'string', required: true },
+                title: { type: 'string', required: true },
+                status: { type: 'string', required: true },
+                priority: { type: 'string', required: true },
+                dueAt: { type: 'string', required: true },
+                assignee: { type: 'string', required: true },
+                detail: { type: 'string', required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: value.tasks.length === 0
+          ? '任务板上没有符合条件的任务。'
+          : `共 ${value.tasks.length} 个任务：\n\n` + value.tasks.map(t =>
+            `- [${TASK_STATUS_LABEL[t.status] ?? t.status}] ${t.title}（${t.priority === 'high' ? '高' : t.priority === 'low' ? '低' : '普通'}优先级，负责人：${t.assignee}${t.dueAt ? `，截止 ${t.dueAt.slice(0, 10)}` : ''}）\n  编号 ${t.id}${t.detail ? `\n  ${t.detail}` : ''}`).join('\n'),
+      }],
+    },
+    timeoutMs: 30_000,
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      const body = await taskCall({ action: 'list', assignee: args.filter ?? 'todo', status: args.status }, exec)
+      return { tasks: (body.tasks ?? []).map(t => ({ ...t, dueAt: t.dueAt ?? '' })) }
+    },
+    presentCall: (args) => ({ card: 'generic', title: `查看任务板${args?.filter ? `（${args.filter}）` : ''}`, kind: 'search', rawInput: args }),
+  })
+}
+
+function taskCreateTool() {
+  return defineTool({
+    name: 'task_create',
+    description: '在团队任务板上新建任务。用户交办一件事、或你判断需要后续跟进时使用；负责人可填成员姓名或数字员工名称。',
+    parameters: {
+      title: { type: 'string', required: true, description: '任务标题，单行，1–100 字。' },
+      detail: { type: 'string', description: '任务说明，可以是步骤、验收标准等。' },
+      assignee: { type: 'string', description: '负责人姓名（成员或数字员工）。不填=派给自己。' },
+      assigneeKind: { type: 'string', enum: ['member', 'agent'], description: '重名时指定是成员还是数字员工。' },
+      priority: { type: 'string', enum: ['low', 'normal', 'high'], description: '优先级，默认 normal。' },
+      dueAt: { type: 'string', description: '截止日期，ISO 时间或 YYYY-MM-DD。' },
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          id: { type: 'string', required: true },
+          title: { type: 'string', required: true },
+          status: { type: 'string', required: true },
+        },
+      },
+      render: (args, value) => [{
+        type: 'text',
+        text: `已创建任务「${value.title}」（编号 ${value.id}${args?.assignee ? `，负责人 ${args.assignee}` : '，负责人：我'}）。用 task_update 可改状态。`,
+      }],
+    },
+    timeoutMs: 30_000,
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      const body = await taskCall({
+        action: 'create', title: args.title, detail: args.detail, priority: args.priority, dueAt: args.dueAt,
+        assignee: args.assignee, assigneeKind: args.assigneeKind,
+      }, exec)
+      return { id: body.id, title: args.title, status: 'todo' }
+    },
+    presentCall: (args) => ({ card: 'generic', title: `新建任务：${args?.title ?? ''}`, kind: 'edit', rawInput: args }),
+  })
+}
+
+function taskUpdateTool() {
+  return defineTool({
+    name: 'task_update',
+    description: '修改任务状态。开始干活时把任务改成 doing，做完改成 done；不要替别人宣称完成。',
+    parameters: {
+      id: { type: 'string', required: true, description: '任务编号（task_list 返回的 id）。' },
+      status: { type: 'string', required: true, enum: ['todo', 'doing', 'done'], description: '新状态。' },
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          id: { type: 'string', required: true },
+          status: { type: 'string', required: true },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: `任务 ${value.id} 已改为「${TASK_STATUS_LABEL[value.status] ?? value.status}」。` }],
+    },
+    timeoutMs: 30_000,
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      await taskCall({ action: 'update', id: args.id, status: args.status }, exec)
+      return { id: args.id, status: args.status }
+    },
+    presentCall: (args) => ({ card: 'generic', title: `更新任务状态：${args?.status ?? ''}`, kind: 'edit', rawInput: args }),
+  })
+}
+
 // 自动化任务：把最近一次到期时刻写进家目录（成员连不上 supervisor 端口），容器还活着时由它把被回收的成员进程提前拉起来
 const SCHEDULE_FILE = `${process.env.HOME ?? '/tmp'}/.dsh/schedule-next.json`
 const REPORT_FALLBACK_MS = 10 * 60_000
@@ -134,5 +265,8 @@ export function apply(ctx) {
   })
   ctx.inject(['tools'], (c) => {
     c.effect(() => c.tools.register(kbTool()), 'aipaddle-org: kb_search tool')
+    c.effect(() => c.tools.register(taskListTool()), 'aipaddle-org: task_list tool')
+    c.effect(() => c.tools.register(taskCreateTool()), 'aipaddle-org: task_create tool')
+    c.effect(() => c.tools.register(taskUpdateTool()), 'aipaddle-org: task_update tool')
   })
 }

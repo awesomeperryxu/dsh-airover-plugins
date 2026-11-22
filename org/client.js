@@ -79,6 +79,19 @@ window.__ModuleLoader__.load({
       'ag.prompt': '角色提示词（选填；不填则按名称与职责自动生成）', 'ag.confirmDelete': '确定删除这个数字员工？已开的会话不受影响，之后新会话将选不到它。',
       'ag.empty': '组织还没有预置数字员工', 'ag.error': '数字员工加载失败', 'ag.save': '保存',
       'act.agent.create': '新建数字员工', 'act.agent.update': '修改数字员工', 'act.agent.delete': '删除数字员工',
+      'act.task.create': '新建任务', 'act.task.update': '修改任务', 'act.task.delete': '删除任务',
+      tasks: '任务板', 'tk.heading': '团队任务板',
+      'tk.subtitle': '组织共享的任务。成员与数字员工都能接活；数字员工在自己的会话里也能取任务、建单、改状态。',
+      'tk.scope.all': '全部', 'tk.scope.mine': '我的', 'tk.scope.open': '待认领',
+      'tk.new': '新建任务', 'tk.empty': '任务板还是空的', 'tk.error': '任务加载失败',
+      'tk.col.title': '任务', 'tk.col.assignee': '负责人', 'tk.col.priority': '优先级', 'tk.col.due': '截止', 'tk.col.status': '状态', 'tk.col.action': '操作',
+      'tk.pri.low': '低', 'tk.pri.normal': '普通', 'tk.pri.high': '高',
+      'tk.st.todo': '待办', 'tk.st.doing': '进行中', 'tk.st.done': '已完成',
+      'tk.unassigned': '未认领', 'tk.agentTag': '数字员工',
+      'tk.self': '我', 'tk.leaveOpen': '留空等认领', 'tk.groupMembers': '成员', 'tk.groupAgents': '数字员工',
+      'tk.ph.title': '任务标题：一句话说清要做什么', 'tk.ph.detail': '说明（可选）：步骤、验收标准',
+      'tk.save': '创建任务', 'tk.saveEdit': '保存', 'tk.edit': '编辑', 'tk.delete': '删除',
+      'tk.confirmDelete': '确定删除这个任务？',
       wf: '工作流',
       'wf.title': '组织工作流', 'wf.subtitle': '用画布把开始、模型、条件与结束串起来；由网关执行，运行轨迹与模型用量都会入库。',
       'wf.readonly': '你可以运行已启用的工作流；新建、修改与删除由管理员或 AI 业务伙伴操作。',
@@ -172,6 +185,19 @@ window.__ModuleLoader__.load({
       'ag.prompt': 'Role prompt (optional; generated from name and responsibilities if empty)', 'ag.confirmDelete': 'Delete this digital employee? Open conversations are unaffected, but new ones will no longer offer it.',
       'ag.empty': 'No digital employees preset yet', 'ag.error': 'Could not load digital employees', 'ag.save': 'Save',
       'act.agent.create': 'Created digital employee', 'act.agent.update': 'Changed digital employee', 'act.agent.delete': 'Deleted digital employee',
+      'act.task.create': 'Created task', 'act.task.update': 'Changed task', 'act.task.delete': 'Deleted task',
+      tasks: 'Tasks', 'tk.heading': 'Team task board',
+      'tk.subtitle': 'Tasks shared across the organization. Members and digital employees can take them; digital employees can also list, create and update tasks from their own sessions.',
+      'tk.scope.all': 'All', 'tk.scope.mine': 'Mine', 'tk.scope.open': 'Unclaimed',
+      'tk.new': 'New task', 'tk.empty': 'No tasks yet', 'tk.error': 'Could not load tasks',
+      'tk.col.title': 'Task', 'tk.col.assignee': 'Assignee', 'tk.col.priority': 'Priority', 'tk.col.due': 'Due', 'tk.col.status': 'Status', 'tk.col.action': 'Action',
+      'tk.pri.low': 'Low', 'tk.pri.normal': 'Normal', 'tk.pri.high': 'High',
+      'tk.st.todo': 'To do', 'tk.st.doing': 'In progress', 'tk.st.done': 'Done',
+      'tk.unassigned': 'Unclaimed', 'tk.agentTag': 'digital employee',
+      'tk.self': 'Me', 'tk.leaveOpen': 'Leave unclaimed', 'tk.groupMembers': 'Members', 'tk.groupAgents': 'Digital employees',
+      'tk.ph.title': 'Task title: one line on what needs doing', 'tk.ph.detail': 'Details (optional): steps, acceptance criteria',
+      'tk.save': 'Create task', 'tk.saveEdit': 'Save', 'tk.edit': 'Edit', 'tk.delete': 'Delete',
+      'tk.confirmDelete': 'Delete this task?',
       wf: 'Workflows',
       'wf.title': 'Organization workflows', 'wf.subtitle': 'Chain start, model, condition and end nodes on a canvas. The gateway runs them; every run and model call is recorded.',
       'wf.readonly': 'You can run enabled workflows. Admins and AI business partners create and edit them.',
@@ -878,6 +904,105 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    const TASK_STATUSES = ['todo', 'doing', 'done']
+    const TASK_PRIORITIES = ['low', 'normal', 'high']
+
+    /** 负责人下拉值：self=我（仅新建）、none=留空等认领、u:<id>=成员、a:<id>=数字员工。 */
+    function TasksDialog(props) {
+      const t = props.t
+      const me = props.me
+      const [data, setData] = React.useState(null)
+      const [scope, setScope] = React.useState('all')
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', `/__aipaddle/api/tasks?scope=${scope}`).then(setData).catch(e => setMsg({ kind: 'error', text: `${t('tk.error')}：${e.message}` })), [scope])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const newForm = () => setForm({ title: '', detail: '', priority: 'normal', dueAt: '', assignee: 'self' })
+      const editForm = task => {
+        const assignee = task.assignee ? `${task.assignee.kind === 'agent' ? 'a' : 'u'}:${task.assignee.id}` : 'none'
+        setForm({
+          id: task.id, title: task.title, detail: task.detail, priority: task.priority,
+          dueAt: task.dueAt ? task.dueAt.slice(0, 10) : '',
+          assignee, initialAssignee: assignee,
+        })
+      }
+      const save = e => {
+        e.preventDefault()
+        const body = { title: form.title, detail: form.detail, priority: form.priority, dueAt: form.dueAt || null }
+        if (form.assignee === 'none') { body.assigneeUserId = null; body.assigneeAgentId = null }
+        else if (form.assignee === 'self') { if (form.id) body.assigneeUserId = me.userId }
+        else {
+          const [kind, id] = form.assignee.split(':')
+          if (kind === 'a') body.assigneeAgentId = id
+          else body.assigneeUserId = id
+        }
+        // 没改负责人就不发这两个字段，避免无谓的改派审计
+        if (form.id && form.assignee === form.initialAssignee) { delete body.assigneeUserId; delete body.assigneeAgentId }
+        act(form.id ? api('PATCH', `/__aipaddle/api/tasks/${form.id}`, body) : api('POST', '/__aipaddle/api/tasks', body))
+      }
+      const canEdit = task => me.role === 'Admin' || task.creator.id === me.userId || (task.assignee && task.assignee.kind === 'user' && task.assignee.id === me.userId)
+      const canDelete = task => me.role === 'Admin' || task.creator.id === me.userId
+      const assigneeLabel = a => a ? `${a.name}${a.kind === 'agent' ? `（${t('tk.agentTag')}）` : ''}` : t('tk.unassigned')
+      const people = data?.assignees ?? []
+      const members = people.filter(p => p.kind === 'user')
+      const bots = people.filter(p => p.kind === 'agent')
+      const options = [
+        h('option', { key: 'self', value: 'self' }, t('tk.self')),
+        h('option', { key: 'none', value: 'none' }, t('tk.leaveOpen')),
+        h('optgroup', { key: 'u', label: t('tk.groupMembers') }, members.map(p => h('option', { key: `u:${p.id}`, value: `u:${p.id}` }, p.name))),
+        bots.length ? h('optgroup', { key: 'a', label: t('tk.groupAgents') }, bots.map(p => h('option', { key: `a:${p.id}`, value: `a:${p.id}` }, p.name))) : null,
+      ]
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('tk.heading'), 'data-testid': 'aipaddle-tasks-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('tk.heading')), h('p', null, t('tk.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-tasks-new', onClick: newForm }, t('tk.new')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          h('div', { className: 'apd-u-bar', style: { marginBottom: 12 } },
+            ['all', 'mine', 'open'].map(s => h('button', {
+              key: s, type: 'button', className: scope === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 },
+              'data-testid': `aipaddle-tasks-scope-${s}`, onClick: () => setScope(s),
+            }, t(`tk.scope.${s}`)))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['title', 'assignee', 'priority', 'due', 'status', 'action'].map(k => h('th', { key: k }, t(`tk.col.${k}`))))),
+            h('tbody', null, (data?.tasks ?? []).map(task => h('tr', { key: task.id, 'data-testid': `task-row-${task.title}` },
+            h('td', null,
+              h('div', { style: { fontWeight: 500 } }, task.title),
+              task.detail ? h('div', { className: 'apd-m-off', style: { whiteSpace: 'pre-wrap', marginTop: 4 } }, task.detail) : null),
+            h('td', { className: task.assignee ? '' : 'apd-m-off' }, assigneeLabel(task.assignee)),
+            h('td', { className: task.priority === 'high' ? '' : 'apd-m-off' }, t(`tk.pri.${task.priority}`)),
+            h('td', { className: 'apd-m-off' }, task.dueAt ? task.dueAt.slice(0, 10) : '—'),
+            h('td', null, h('div', { className: 'apd-u-bar' }, TASK_STATUSES.map(s => h('button', {
+              key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
+              'data-testid': `task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
+              onClick: () => { if (task.status !== s) act(api('PATCH', `/__aipaddle/api/tasks/${task.id}`, { status: s })) },
+            }, t(`tk.st.${s}`))))),
+            h('td', null, h('div', { className: 'apd-u-bar' },
+              canEdit(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(task) }, t('tk.edit')) : null,
+              canDelete(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('tk.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/tasks/${task.id}`)) } }, t('tk.delete')) : null)))))),
+          data && data.tasks.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('tk.empty')) : null,
+          form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-tasks-form' },
+            h('input', { required: true, placeholder: t('tk.ph.title'), 'aria-label': t('tk.ph.title'), value: form.title, maxLength: 100, onChange: e => setForm({ ...form, title: e.target.value }) }),
+            h('textarea', { placeholder: t('tk.ph.detail'), 'aria-label': t('tk.ph.detail'), value: form.detail, maxLength: 4000, style: { minHeight: 80 }, onChange: e => setForm({ ...form, detail: e.target.value }) }),
+            h('div', { className: 'apd-u-bar' },
+              h('select', { 'aria-label': t('tk.assignee'), value: form.assignee, onChange: e => setForm({ ...form, assignee: e.target.value }) }, options),
+              h('select', { 'aria-label': t('tk.col.priority'), value: form.priority, onChange: e => setForm({ ...form, priority: e.target.value }) }, TASK_PRIORITIES.map(p => h('option', { key: p, value: p }, t(`tk.pri.${p}`)))),
+              h('input', { type: 'date', 'aria-label': t('tk.col.due'), value: form.dueAt, onChange: e => setForm({ ...form, dueAt: e.target.value }) })),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary' }, t(form.id ? 'tk.saveEdit' : 'tk.save')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),
+        document.body)
+    }
+
     const blankWorkflow = () => ({
       name: '', description: '', enabled: true,
       definition: {
@@ -1169,6 +1294,7 @@ window.__ModuleLoader__.load({
       const [skOpen, setSkOpen] = React.useState(false)
       const [mcpOpen, setMcpOpen] = React.useState(false)
       const [agOpen, setAgOpen] = React.useState(false)
+      const [tasksOpen, setTasksOpen] = React.useState(false)
       const [modelOpen, setModelOpen] = React.useState(false)
       const [wfOpen, setWfOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
@@ -1192,6 +1318,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-button', onClick: () => { setModelOpen(true); setOpen(false) } }, t('model')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-tasks-button', onClick: () => { setTasksOpen(true); setOpen(false) } }, t('tasks')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
@@ -1203,6 +1330,7 @@ window.__ModuleLoader__.load({
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
         mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
         agOpen ? h(AgentsDialog, { t, onClose: () => setAgOpen(false) }) : null,
+        tasksOpen ? h(TasksDialog, { t, me: state.me, onClose: () => setTasksOpen(false) }) : null,
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         h('style', null, STYLES),

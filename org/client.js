@@ -401,7 +401,7 @@ window.__ModuleLoader__.load({
               h('tbody', null, data.models.map(m => h('tr', { key: m.model },
                 h('td', null, m.model), h('td', { className: 'apd-u-num' }, m.calls),
                 h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)), h('td', { className: 'apd-u-num' }, fmtTokens(m.completion)),
-                h('td', { className: 'apd-u-num apd-m-off' }, m.priced ? fmtMoney(m.amount) : t('price.notPriced')))))) : null,
+                h('td', { className: 'apd-u-num apd-m-off' }, m.priced ? fmtMoney(m.amount) : t('price.notPriced'))))))) : null,
           note ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, note) : null,
           money && money.unpriced.length ? h('p', { className: 'apd-m-off' }, t('usage.unpriced').replace('{models}', money.unpriced.join('、'))) : null,
           data && tot.calls === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty')) : null),

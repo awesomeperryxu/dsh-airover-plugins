@@ -155,6 +155,19 @@ window.__ModuleLoader__.load({
       'cp.error': 'Copilot 令牌加载失败',
       'cp.tryTitle': '试一句', 'cp.tryHint': '用你当前的账号试问一次，验证模型与知识库配置；不签发令牌也能用。',
       'cp.tryQ': '输入一个问题', 'cp.tryRun': '试问', 'cp.needQ': '请先输入问题', 'cp.cites': '引用 {n} 篇资料',
+      'nd': '通知', 'nd.title': '通知渠道', 'nd.subtitle': '审批待办、任务派发、触发器失败自动推送：邮件发到成员邮箱，企微发到群机器人。',
+      'nd.error': '通知渠道加载失败',
+      'nd.new': '新建渠道', 'nd.col.name': '名称', 'nd.col.kind': '类型', 'nd.col.events': '事件', 'nd.col.to': '收件人 / 主机', 'nd.col.state': '状态', 'nd.col.last': '最近发送',
+      'nd.kind.email': '邮件', 'nd.kind.wecom': '企微群机器人',
+      'nd.ev.approval.pending': '技能待审批', 'nd.ev.task.assigned': '任务派发', 'nd.ev.trigger.failed': '触发器失败',
+      'nd.name': '渠道名称（如：运维告警群）', 'nd.events': '通知事件', 'nd.members': '收件成员', 'nd.url': '群机器人 Webhook 地址',
+      'nd.urlHint': '群设置 → 群机器人 → 添加机器人 → 复制 Webhook 地址。地址加密存库，列表只显示主机名。',
+      'nd.save': '保存', 'nd.cancel': '取消', 'nd.edit': '编辑', 'nd.test': '试发', 'nd.testOk': '已发送，请到收件处确认',
+      'nd.empty': '还没有通知渠道。加一个后，相关事件会自动推送。',
+      'nd.needName': '请填写渠道名称', 'nd.needEvents': '至少选一个通知事件', 'nd.needMembers': '至少选一位收件成员', 'nd.needUrl': '请填写 Webhook 地址',
+      'nd.confirmDelete': '确定删除这个通知渠道？', 'nd.never': '从未发送', 'nd.host': '主机 {host}', 'nd.loadingMembers': '正在加载成员…',
+      'act.notify.channel.create': '新建通知渠道', 'act.notify.channel.update': '修改通知渠道',
+      'act.notify.channel.delete': '删除通知渠道', 'act.notify.channel.test': '试发通知渠道',
       'act.copilot.token.create': '签发 Copilot 令牌', 'act.copilot.token.update': '修改 Copilot 令牌',
       'act.copilot.token.rotate': '重置 Copilot 令牌', 'act.copilot.token.delete': '删除 Copilot 令牌', 'act.copilot.answer': 'Copilot 对外回答',
       'act.workflow.create': '新建工作流', 'act.workflow.update': '修改工作流', 'act.workflow.delete': '删除工作流', 'act.workflow.run': '运行工作流',
@@ -306,6 +319,19 @@ window.__ModuleLoader__.load({
       'cp.error': 'Could not load Copilot tokens',
       'cp.tryTitle': 'Try it', 'cp.tryHint': 'Ask one question as yourself to verify model and knowledge-base settings; no token needed.',
       'cp.tryQ': 'Ask a question', 'cp.tryRun': 'Ask', 'cp.needQ': 'Enter a question first', 'cp.cites': '{n} source(s) cited',
+      'nd': 'Notifications', 'nd.title': 'Notification channels', 'nd.subtitle': 'Push approval requests, task assignments and trigger failures to member email or a WeCom group bot.',
+      'nd.error': 'Could not load notification channels',
+      'nd.new': 'New channel', 'nd.col.name': 'Name', 'nd.col.kind': 'Type', 'nd.col.events': 'Events', 'nd.col.to': 'Recipients / host', 'nd.col.state': 'State', 'nd.col.last': 'Last sent',
+      'nd.kind.email': 'Email', 'nd.kind.wecom': 'WeCom group bot',
+      'nd.ev.approval.pending': 'Approval pending', 'nd.ev.task.assigned': 'Task assigned', 'nd.ev.trigger.failed': 'Trigger failed',
+      'nd.name': 'Channel name (e.g. ops alerts)', 'nd.events': 'Events', 'nd.members': 'Recipients', 'nd.url': 'Group bot webhook URL',
+      'nd.urlHint': 'Group settings → Group bots → Add → copy the webhook URL. Stored encrypted; the list shows only the host.',
+      'nd.save': 'Save', 'nd.cancel': 'Cancel', 'nd.edit': 'Edit', 'nd.test': 'Send test', 'nd.testOk': 'Sent — check the receiving side',
+      'nd.empty': 'No channels yet. Add one and matching events will be pushed automatically.',
+      'nd.needName': 'Name the channel', 'nd.needEvents': 'Pick at least one event', 'nd.needMembers': 'Pick at least one recipient', 'nd.needUrl': 'Enter the webhook URL',
+      'nd.confirmDelete': 'Delete this channel?', 'nd.never': 'Never', 'nd.host': 'Host {host}', 'nd.loadingMembers': 'Loading members…',
+      'act.notify.channel.create': 'Created notification channel', 'act.notify.channel.update': 'Changed notification channel',
+      'act.notify.channel.delete': 'Deleted notification channel', 'act.notify.channel.test': 'Sent test notification',
       'act.copilot.token.create': 'Issued Copilot token', 'act.copilot.token.update': 'Changed Copilot token',
       'act.copilot.token.rotate': 'Rotated Copilot token', 'act.copilot.token.delete': 'Deleted Copilot token', 'act.copilot.answer': 'Copilot external answer',
       'act.workflow.create': 'Created workflow', 'act.workflow.update': 'Changed workflow', 'act.workflow.delete': 'Deleted workflow', 'act.workflow.run': 'Ran workflow',
@@ -1717,6 +1743,113 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    /** 通知渠道：审批待办 / 任务派发 / 触发器失败推邮件或企微群机器人；企微地址加密存库，这里只显示主机名。 */
+    function NotifyDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [members, setMembers] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/notify/channels').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('nd.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        api('GET', '/__aipaddle/api/org/members')
+          .then(r => setMembers((r.members ?? []).filter(m => m.status === 'active')))
+          .catch(() => setMembers([]))
+      }, [])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { p.then(() => { setMsg(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const startNew = () => { setMsg(null); setForm({ id: null, name: '', kind: 'email', events: ['approval.pending'], userIds: [], url: '' }) }
+      const startEdit = ch => { setMsg(null); setForm({ id: ch.id, name: ch.name, kind: ch.kind, events: ch.events.slice(), userIds: ch.userIds.slice(), url: '' }) }
+      const toggleEvent = ev => setForm(f => ({ ...f, events: f.events.includes(ev) ? f.events.filter(x => x !== ev) : [...f.events, ev] }))
+      const toggleMember = id => setForm(f => ({ ...f, userIds: f.userIds.includes(id) ? f.userIds.filter(x => x !== id) : [...f.userIds, id] }))
+      const save = e => {
+        e.preventDefault()
+        const f = form
+        if (!f.name.trim()) return setMsg({ kind: 'error', text: t('nd.needName') })
+        if (f.events.length === 0) return setMsg({ kind: 'error', text: t('nd.needEvents') })
+        const body = { name: f.name.trim(), events: f.events }
+        if (f.kind === 'email') {
+          if (f.userIds.length === 0) return setMsg({ kind: 'error', text: t('nd.needMembers') })
+          body.userIds = f.userIds
+        } else {
+          if (!f.id && !f.url.trim()) return setMsg({ kind: 'error', text: t('nd.needUrl') })
+          if (f.url.trim()) body.url = f.url.trim()
+        }
+        const p = f.id
+          ? api('PATCH', `/__aipaddle/api/notify/channels/${f.id}`, body)
+          : api('POST', '/__aipaddle/api/notify/channels', { ...body, kind: f.kind })
+        p.then(() => { setForm(null); setMsg(null); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const runTest = ch => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/notify/channels/${ch.id}/test`)
+          .then(() => setMsg({ kind: 'info', text: t('nd.testOk') }))
+          .catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const events = data?.events ?? []
+      const target = ch => ch.kind === 'email'
+        ? ch.recipients.map(r => r.name).join('、')
+        : (ch.webhookHost ? t('nd.host').replace('{host}', ch.webhookHost) : '—')
+      const field = { display: 'grid', gap: 4, fontSize: 12, color: 'var(--apd-muted,#888)' }
+      const formView = form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-notify-form' },
+        h('input', { required: true, placeholder: t('nd.name'), 'aria-label': t('nd.name'), maxLength: 60, value: form.name, onChange: e => setForm(f => ({ ...f, name: e.target.value })), 'data-testid': 'notify-name' }),
+        h('select', { value: form.kind, disabled: Boolean(form.id), 'aria-label': t('nd.col.kind'), onChange: e => setForm(f => ({ ...f, kind: e.target.value })), 'data-testid': 'notify-kind' },
+          h('option', { value: 'email' }, t('nd.kind.email')),
+          h('option', { value: 'wecom' }, t('nd.kind.wecom'))),
+        h('div', { style: field },
+          h('span', null, t('nd.events')),
+          h('div', { style: { display: 'flex', gap: 16, flexWrap: 'wrap' } },
+            events.map(ev => h('label', { key: ev, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+              h('input', { type: 'checkbox', checked: form.events.includes(ev), onChange: () => toggleEvent(ev), 'data-testid': `notify-ev-${ev}` }),
+              t(`nd.ev.${ev}`))))),
+        form.kind === 'email'
+          ? h('div', { style: field, 'data-testid': 'notify-members' },
+            h('span', null, t('nd.members')),
+            members === null ? h('span', { className: 'apd-m-off' }, t('nd.loadingMembers'))
+              : h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 6 } },
+                members.map(m => h('label', { key: m.id, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+                  h('input', { type: 'checkbox', checked: form.userIds.includes(m.id), onChange: () => toggleMember(m.id), 'data-testid': `notify-member-${m.email}` }),
+                  `${m.name}（${m.email}）`))))
+          : h('div', { style: field },
+            h('span', null, t('nd.url')),
+            h('input', { type: 'url', placeholder: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…', value: form.url, onChange: e => setForm(f => ({ ...f, url: e.target.value })), 'data-testid': 'notify-url' }),
+            h('span', null, t('nd.urlHint'))),
+        h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'notify-save' }, t('nd.save')),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'notify-cancel', onClick: () => { setForm(null); setMsg(null) } }, t('nd.cancel')))) : null
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('nd.title'), 'data-testid': 'aipaddle-notify-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('nd.title')), h('p', null, t('nd.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              data ? h('button', { type: 'button', className: 'apd-org-primary', style: { marginTop: 0 }, 'data-testid': 'aipaddle-notify-new', onClick: startNew }, t('nd.new')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status', 'data-testid': 'aipaddle-notify-msg' }, msg.text) : null,
+          formView,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['name', 'kind', 'events', 'to', 'state', 'last'].map(k => h('th', { key: k }, t(`nd.col.${k}`))), h('th', null, t('col.action')))),
+            h('tbody', null, (data?.channels ?? []).map(ch => h('tr', { key: ch.id, 'data-testid': `notify-row-${ch.name}` },
+              h('td', null, ch.name),
+              h('td', null, t(`nd.kind.${ch.kind}`)),
+              h('td', null, ch.events.map(ev => t(`nd.ev.${ev}`)).join('、')),
+              h('td', { className: 'apd-m-off' }, target(ch)),
+              h('td', { className: ch.enabled ? '' : 'apd-m-off' }, t(ch.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+              h('td', { className: 'apd-m-off' }, ch.lastSentAt ? new Date(ch.lastSentAt).toLocaleString('zh-CN', { hour12: false }) : t('nd.never')),
+              h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-edit-${ch.name}`, onClick: () => startEdit(ch) }, t('nd.edit')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-test-${ch.name}`, onClick: () => runTest(ch) }, t('nd.test')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-toggle-${ch.name}`, onClick: () => act(api('PATCH', `/__aipaddle/api/notify/channels/${ch.id}`, { enabled: !ch.enabled })) }, t(ch.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-delete-${ch.name}`, onClick: () => { if (window.confirm(t('nd.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/notify/channels/${ch.id}`)) } }, t('wf.trg.delete')))))))),
+          data && data.channels.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('nd.empty')) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -1733,6 +1866,7 @@ window.__ModuleLoader__.load({
       const [modelOpen, setModelOpen] = React.useState(false)
       const [wfOpen, setWfOpen] = React.useState(false)
       const [cpOpen, setCpOpen] = React.useState(false)
+      const [notifyOpen, setNotifyOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -1755,6 +1889,9 @@ window.__ModuleLoader__.load({
             state.me.role === 'Admin' || state.me.role === 'AIBP'
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-copilot-button', onClick: () => { setCpOpen(true); setOpen(false) } }, t('cp'))
               : null,
+            state.me.role === 'Admin'
+              ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-notify-button', onClick: () => { setNotifyOpen(true); setOpen(false) } }, t('nd'))
+              : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-tasks-button', onClick: () => { setTasksOpen(true); setOpen(false) } }, t('tasks')),
@@ -1775,6 +1912,7 @@ window.__ModuleLoader__.load({
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         cpOpen ? h(CopilotDialog, { t, onClose: () => setCpOpen(false) }) : null,
+        notifyOpen ? h(NotifyDialog, { t, onClose: () => setNotifyOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

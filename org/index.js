@@ -1,6 +1,6 @@
 // 宿主半：身份文件由 supervisor 维护（root 所有，本进程只读），进程与成员一一绑定，所以这里不再验签。
 // web 与 headless 两个 profile 都加载本插件；各能力按所需服务是否存在分别挂上（headless 没有 webServer）。
-import { readFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const inject = []
@@ -81,8 +81,8 @@ function kbTool() {
   })
 }
 
-// 自动化任务：把最近一次到期时刻报给 supervisor，容器还活着时由它把被回收的成员进程提前拉起来
-const SCHEDULE_REPORT_URL = 'http://127.0.0.1:8080/__supervisor/schedule/next'
+// 自动化任务：把最近一次到期时刻写进家目录（成员连不上 supervisor 端口），容器还活着时由它把被回收的成员进程提前拉起来
+const SCHEDULE_FILE = `${process.env.HOME ?? '/tmp'}/.dsh/schedule-next.json`
 const REPORT_FALLBACK_MS = 10 * 60_000
 
 function nextDueAt(entries) {
@@ -97,15 +97,10 @@ function nextDueAt(entries) {
 }
 
 async function reportSchedule(c) {
-  const token = process.env.AIPADDLE_SCHEDULE_TOKEN
-  if (!token) return
   try {
-    const nextDue = nextDueAt(await c.schedule.catalog())
-    await fetch(SCHEDULE_REPORT_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-aipaddle-service': token },
-      body: JSON.stringify({ nextDueAt: nextDue }),
-    })
+    const entries = await c.schedule.catalog()
+    writeFileSync(SCHEDULE_FILE + '.tmp', JSON.stringify({ nextDueAt: nextDueAt(entries) }))
+    renameSync(SCHEDULE_FILE + '.tmp', SCHEDULE_FILE)
   } catch (e) {
     c.logger?.warn?.('aipaddle-org: 上报自动化任务到期时间失败', e)
   }

@@ -55,6 +55,10 @@ window.__ModuleLoader__.load({
       'sk.on': '已启用', 'sk.off': '已停用', 'sk.edit': '编辑', 'sk.enable': '启用', 'sk.disable': '停用', 'sk.delete': '删除', 'sk.confirmDelete': '确定删除这个技能？',
       'sk.name': '技能名（小写字母、数字、连字符，如 weekly-report）', 'sk.desc': '说明：做什么、什么时候用（智能体据此判断）', 'sk.body': '技能内容（Markdown：步骤、格式要求、示例）',
       'sk.save': '保存并发布', 'sk.cancel': '取消', 'sk.empty': '组织还没有发布技能', 'sk.error': '技能加载失败',
+      'sk.appr': '待审批', 'sk.apprApprove': '批准', 'sk.apprReject': '驳回', 'sk.apprWithdraw': '撤回', 'sk.apprDone': '已处理',
+      'sk.submitted': '已提交审批，等待管理员批准', 'sk.confirmReject': '驳回这条审批？', 'sk.stale': '已失效',
+      'sk.kind.create': '新建', 'sk.kind.update': '修改', 'sk.kind.delete': '删除',
+      'sk.subtitleAibp': '你提交的改动要管理员批准后才会对所有成员生效。',
       model: '模型设置', 'mdl.title': '组织模型', 'mdl.subtitle': '组织使用自己的模型服务（OpenAI 兼容接口）。API Key 加密保存，成员和智能体都拿不到。改动立即对所有成员生效。',
       'mdl.readonly': '组织模型由管理员统一配置。', 'mdl.source.org': '组织自配', 'mdl.source.platform': '平台默认模型', 'mdl.source.none': '未配置',
       'mdl.none': '组织还没有配置模型，智能体暂时无法对话。请管理员填写下面的信息。', 'mdl.noneMember': '组织还没有配置模型，请联系管理员。',
@@ -137,6 +141,10 @@ window.__ModuleLoader__.load({
       'sk.on': 'Enabled', 'sk.off': 'Disabled', 'sk.edit': 'Edit', 'sk.enable': 'Enable', 'sk.disable': 'Disable', 'sk.delete': 'Delete', 'sk.confirmDelete': 'Delete this skill?',
       'sk.name': 'Name (lowercase letters, digits, hyphens, e.g. weekly-report)', 'sk.desc': 'Description: what it does and when to use it', 'sk.body': 'Instructions (Markdown: steps, format, examples)',
       'sk.save': 'Save and publish', 'sk.cancel': 'Cancel', 'sk.empty': 'No skills published yet', 'sk.error': 'Could not load skills',
+      'sk.appr': 'Pending approval', 'sk.apprApprove': 'Approve', 'sk.apprReject': 'Reject', 'sk.apprWithdraw': 'Withdraw', 'sk.apprDone': 'Done',
+      'sk.submitted': 'Submitted for approval. An admin still needs to approve it.', 'sk.confirmReject': 'Reject this request?', 'sk.stale': 'No longer applies',
+      'sk.kind.create': 'New', 'sk.kind.update': 'Edit', 'sk.kind.delete': 'Delete',
+      'sk.subtitleAibp': 'Your changes take effect for everyone after an admin approves them.',
       model: 'Model', 'mdl.title': 'Organization model', 'mdl.subtitle': 'Your organization uses its own model service (OpenAI-compatible API). The API key is stored encrypted and never reaches members or the agent. Changes apply to everyone immediately.',
       'mdl.readonly': 'Admins configure the organization model.', 'mdl.source.org': 'Organization', 'mdl.source.platform': 'Platform default', 'mdl.source.none': 'Not configured',
       'mdl.none': 'No model is configured yet, so the agent cannot chat. Fill in the details below.', 'mdl.noneMember': 'No model is configured yet. Ask an admin to set one up.',
@@ -608,7 +616,15 @@ window.__ModuleLoader__.load({
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [])
-      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(d => { setMsg({ kind: 'info', text: d && d.pending ? t('sk.submitted') : t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const decide = (a, verb) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/approvals/${a.id}/${verb}`).then(r => {
+          setMsg({ kind: 'info', text: r && r.stale ? `${t('sk.stale')}：${r.stale}` : t('sk.apprDone') })
+          return load()
+        }).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const reject = a => { if (!window.confirm(t('sk.confirmReject'))) return; decide(a, 'reject') }
       const save = e => {
         e.preventDefault()
         act(form.id
@@ -627,7 +643,7 @@ window.__ModuleLoader__.load({
         h('style', null, STYLES),
         h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('sk.title'), 'data-testid': 'aipaddle-skills-dialog' },
           h('div', { className: 'apd-m-head' },
-            h('div', null, h('h2', null, t('sk.title')), h('p', null, data && !manage ? t('sk.readonly') : t('sk.subtitle'))),
+            h('div', null, h('h2', null, t('sk.title')), h('p', null, data && !manage ? t('sk.readonly') : data?.role === 'AIBP' ? t('sk.subtitleAibp') : t('sk.subtitle'))),
             h('div', { className: 'apd-u-bar' },
               manage ? h(React.Fragment, null,
                 h('input', { ref: fileRef, type: 'file', accept: '.md', style: { display: 'none' }, onChange: importFile }),
@@ -635,6 +651,16 @@ window.__ModuleLoader__.load({
                 h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-skill-new', onClick: () => setForm({ name: '', description: '', body: '' }) }, t('sk.new'))) : null,
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
           msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          data && data.approvals?.length ? h('div', { 'data-testid': 'aipaddle-approvals', style: { marginTop: 16 } },
+            h('h3', { style: { fontSize: 13, fontWeight: 500, margin: '0 0 8px' } }, `${t('sk.appr')} · ${data.approvals.length}`),
+            h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 } },
+              data.approvals.map(a => h('li', { key: a.id, 'data-testid': `skill-approval-${a.name}`, style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px 12px', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8 } },
+                h('span', { style: { fontFamily: 'ui-monospace, monospace' } }, `${t(`sk.kind.${a.kind.split('.')[1]}`)} ${a.name}`),
+                h('span', { className: 'apd-m-off', style: { fontSize: 12 } }, `${a.requestedBy ?? '—'} · ${new Date(a.requestedAt).toLocaleString()}`),
+                h('div', { className: 'apd-u-bar', style: { marginLeft: 'auto' } },
+                  data.canApprove ? h('button', { type: 'button', className: 'apd-org-primary', style: { marginTop: 0 }, 'data-testid': `skill-approve-${a.name}`, onClick: () => decide(a, 'approve') }, t('sk.apprApprove')) : null,
+                  data.canApprove ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `skill-reject-${a.name}`, onClick: () => reject(a) }, t('sk.apprReject')) : null,
+                  a.mine ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `skill-withdraw-${a.name}`, onClick: () => decide(a, 'withdraw') }, t('sk.apprWithdraw')) : null))))) : null,
           h('table', { className: 'apd-m-table' },
             h('thead', null, h('tr', null, ['name', 'desc', 'status', 'version', 'by'].map(k => h('th', { key: k }, t(`sk.col.${k}`))), manage ? h('th', null, t('col.action')) : null)),
             h('tbody', null, (data?.skills ?? []).map(sk => h('tr', { key: sk.id, 'data-testid': `skill-row-${sk.name}` },

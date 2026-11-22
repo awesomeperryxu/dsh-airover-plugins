@@ -145,6 +145,18 @@ window.__ModuleLoader__.load({
       'wf.trg.status.skipped': '工作流停用，已跳过', 'wf.trg.status.busy': '上一次还在运行',
       'wf.trg.status.no_actor': '没有可用的执行人', 'wf.trg.status.cron_invalid': 'cron 无效，已停用',
       'wf.trg.webhookHint': '建好之后会给出一个一次性地址，外部系统 POST 它就能触发这个工作流。',
+      'cp': 'Copilot 接口', 'cp.title': 'Copilot 对外接口', 'cp.subtitle': '给外部系统（官网客服、企微机器人、ERP）签发调用令牌。外部凭令牌调用本组织 Copilot：用组织模型，自动检索组织知识库，用量计入账单、调用写审计。',
+      'cp.endpoint': '接口地址', 'cp.hint': 'POST，请求头 Authorization: Bearer <令牌>；请求体 {"question":"…","history":[…],"useKb":true}。面向服务端调用，未开跨域。',
+      'cp.name': '令牌名称（如：官网客服）', 'cp.create': '签发令牌',
+      'cp.freshTitle': '新令牌「{name}」', 'cp.tokenOnce': '令牌只显示这一次，请立刻复制；丢了只能重置。',
+      'cp.curlHint': '调用示例：',
+      'cp.col.name': '名称', 'cp.col.prefix': '令牌前缀', 'cp.col.state': '状态', 'cp.col.last': '最近使用',
+      'cp.never': '从未使用', 'cp.empty': '还没有令牌', 'cp.confirmDelete': '确定删除这个令牌？删除后调用方会立刻失效。',
+      'cp.error': 'Copilot 令牌加载失败',
+      'cp.tryTitle': '试一句', 'cp.tryHint': '用你当前的账号试问一次，验证模型与知识库配置；不签发令牌也能用。',
+      'cp.tryQ': '输入一个问题', 'cp.tryRun': '试问', 'cp.needQ': '请先输入问题', 'cp.cites': '引用 {n} 篇资料',
+      'act.copilot.token.create': '签发 Copilot 令牌', 'act.copilot.token.update': '修改 Copilot 令牌',
+      'act.copilot.token.rotate': '重置 Copilot 令牌', 'act.copilot.token.delete': '删除 Copilot 令牌', 'act.copilot.answer': 'Copilot 对外回答',
       'act.workflow.create': '新建工作流', 'act.workflow.update': '修改工作流', 'act.workflow.delete': '删除工作流', 'act.workflow.run': '运行工作流',
     }
     const en = {
@@ -284,6 +296,18 @@ window.__ModuleLoader__.load({
       'wf.trg.status.skipped': 'Workflow disabled, skipped', 'wf.trg.status.busy': 'Previous run still going',
       'wf.trg.status.no_actor': 'No eligible runner', 'wf.trg.status.cron_invalid': 'Invalid cron, disabled',
       'wf.trg.webhookHint': 'Creating one returns a one-time URL; POST to it from any external system to run this workflow.',
+      'cp': 'Copilot API', 'cp.title': 'External Copilot API', 'cp.subtitle': 'Issue tokens for external systems (website chat, WeCom bots, ERP). They call this org’s Copilot with the org model and knowledge base; usage is billed and every call is audited.',
+      'cp.endpoint': 'Endpoint', 'cp.hint': 'POST with Authorization: Bearer <token>; body {"question":"…","history":[…],"useKb":true}. Server-to-server; CORS is not enabled.',
+      'cp.name': 'Token name (e.g. website chat)', 'cp.create': 'Issue token',
+      'cp.freshTitle': 'New token “{name}”', 'cp.tokenOnce': 'This token is shown only once — copy it now; if lost, rotate.',
+      'cp.curlHint': 'Example:',
+      'cp.col.name': 'Name', 'cp.col.prefix': 'Prefix', 'cp.col.state': 'State', 'cp.col.last': 'Last used',
+      'cp.never': 'Never', 'cp.empty': 'No tokens yet', 'cp.confirmDelete': 'Delete this token? Callers with it will stop working immediately.',
+      'cp.error': 'Could not load Copilot tokens',
+      'cp.tryTitle': 'Try it', 'cp.tryHint': 'Ask one question as yourself to verify model and knowledge-base settings; no token needed.',
+      'cp.tryQ': 'Ask a question', 'cp.tryRun': 'Ask', 'cp.needQ': 'Enter a question first', 'cp.cites': '{n} source(s) cited',
+      'act.copilot.token.create': 'Issued Copilot token', 'act.copilot.token.update': 'Changed Copilot token',
+      'act.copilot.token.rotate': 'Rotated Copilot token', 'act.copilot.token.delete': 'Deleted Copilot token', 'act.copilot.answer': 'Copilot external answer',
       'act.workflow.create': 'Created workflow', 'act.workflow.update': 'Changed workflow', 'act.workflow.delete': 'Deleted workflow', 'act.workflow.run': 'Ran workflow',
     }
 
@@ -1601,6 +1625,98 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    function CopilotDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [name, setName] = React.useState('')
+      const [fresh, setFresh] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const [q, setQ] = React.useState('')
+      const [asking, setAsking] = React.useState(false)
+      const [answer, setAnswer] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/copilot/tokens').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('cp.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const create = e => {
+        e.preventDefault()
+        if (!name.trim()) return
+        api('POST', '/__aipaddle/api/copilot/tokens', { name: name.trim() })
+          .then(r => { setFresh({ name: r.name, token: r.token }); setName(''); setMsg(null); return load() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const rotate = tk => api('POST', `/__aipaddle/api/copilot/tokens/${tk.id}/rotate`)
+        .then(r => { setFresh({ name: tk.name, token: r.token }); setMsg(null); return load() })
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const copy = () => navigator.clipboard?.writeText(fresh.token).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }).catch(() => {})
+      const runTest = () => {
+        if (!q.trim()) { setMsg({ kind: 'error', text: t('cp.needQ') }); return }
+        setAsking(true); setAnswer(null); setMsg(null)
+        api('POST', '/__aipaddle/api/copilot/test', { question: q.trim() })
+          .then(setAnswer).catch(e => setMsg({ kind: 'error', text: e.message })).finally(() => setAsking(false))
+      }
+      const origin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : 'https://dsh.aipaddle.net'
+      const url = `${origin}${data?.endpoint ?? '/__aipaddle/copilot/v1/answer'}`
+      const curl = [
+        `curl -s '${url}'`,
+        `  -H 'Authorization: Bearer ${fresh?.token ?? 'cp_…'}'`,
+        `  -H 'Content-Type: application/json'`,
+        `  -d '{"question":"你好"}'`,
+      ].join('\n')
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('cp.title'), 'data-testid': 'aipaddle-copilot-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('cp.title')), h('p', null, t('cp.subtitle'))),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-endpoint' },
+            h('h3', null, t('cp.endpoint')),
+            h('input', { readOnly: true, value: url, onFocus: e => e.target.select(), style: { width: '100%', fontFamily: 'ui-monospace, monospace' } }),
+            h('p', { className: 'apd-m-off' }, t('cp.hint'))),
+          fresh ? h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-fresh' },
+            h('h3', null, t('cp.freshTitle').replace('{name}', fresh.name)),
+            h('p', { className: 'apd-m-off' }, t('cp.tokenOnce')),
+            h('input', { readOnly: true, value: fresh.token, 'data-testid': 'copilot-token-value', onFocus: e => e.target.select(), style: { width: '100%', fontFamily: 'ui-monospace, monospace' } }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'copilot-copy', onClick: copy }, copied ? t('wf.trg.copied') : t('wf.trg.copy')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setFresh(null) }, t('close'))),
+            h('p', { className: 'apd-m-off', style: { marginTop: 8 } }, t('cp.curlHint')),
+            h('pre', { 'data-testid': 'copilot-curl', style: { margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontFamily: 'ui-monospace, monospace', fontSize: 12 } }, curl)) : null,
+          h('form', { className: 'apd-sk-form', onSubmit: create, 'data-testid': 'copilot-create-form' },
+            h('input', { required: true, placeholder: t('cp.name'), 'aria-label': t('cp.name'), maxLength: 64, value: name, onChange: e => setName(e.target.value), 'data-testid': 'copilot-name' }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'copilot-create' }, t('cp.create')))),
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['name', 'prefix', 'state', 'last'].map(k => h('th', { key: k }, t(`cp.col.${k}`))), h('th', null, t('col.action')))),
+            h('tbody', null, (data?.tokens ?? []).map(tk => h('tr', { key: tk.id, 'data-testid': `copilot-row-${tk.name}` },
+              h('td', null, tk.name),
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, `${tk.secretPrefix}…`),
+              h('td', { className: tk.enabled ? '' : 'apd-m-off' }, t(tk.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+              h('td', { className: 'apd-m-off' }, tk.lastUsedAt ? new Date(tk.lastUsedAt).toLocaleString('zh-CN', { hour12: false }) : t('cp.never')),
+              h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-rotate-${tk.name}`, onClick: () => rotate(tk) }, t('wf.trg.rotate')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-toggle-${tk.name}`, onClick: () => act(api('PATCH', `/__aipaddle/api/copilot/tokens/${tk.id}`, { enabled: !tk.enabled })) }, t(tk.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-delete-${tk.name}`, onClick: () => { if (window.confirm(t('cp.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/copilot/tokens/${tk.id}`)) } }, t('wf.trg.delete')))))))),
+          data && data.tokens.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('cp.empty')) : null,
+          h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-test' },
+            h('h3', null, t('cp.tryTitle')),
+            h('p', { className: 'apd-m-off' }, t('cp.tryHint')),
+            h('textarea', { placeholder: t('cp.tryQ'), 'aria-label': t('cp.tryQ'), value: q, maxLength: 4000, onChange: e => setQ(e.target.value), 'data-testid': 'copilot-test-q' }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-primary', disabled: asking, 'data-testid': 'copilot-test-run', onClick: runTest }, asking ? t('wf.running') : t('cp.tryRun'))),
+            answer ? h('div', { 'data-testid': 'copilot-test-answer' },
+              h('p', { style: { whiteSpace: 'pre-wrap' } }, answer.answer),
+              answer.citations && answer.citations.length ? h('p', { className: 'apd-m-off' }, `${t('cp.cites').replace('{n}', String(answer.citations.length))}：${answer.citations.map(c => `《${c.title}》`).join('、')}`) : null,
+              (answer.warnings ?? []).map((w, i) => h('p', { key: i, className: 'apd-m-off' }, w))) : null))),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -1616,6 +1732,7 @@ window.__ModuleLoader__.load({
       const [projectsOpen, setProjectsOpen] = React.useState(false)
       const [modelOpen, setModelOpen] = React.useState(false)
       const [wfOpen, setWfOpen] = React.useState(false)
+      const [cpOpen, setCpOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -1635,6 +1752,9 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-skills-button', onClick: () => { setSkOpen(true); setOpen(false) } }, t('skills')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-workflows-button', onClick: () => { setWfOpen(true); setOpen(false) } }, t('wf')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-button', onClick: () => { setModelOpen(true); setOpen(false) } }, t('model')),
+            state.me.role === 'Admin' || state.me.role === 'AIBP'
+              ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-copilot-button', onClick: () => { setCpOpen(true); setOpen(false) } }, t('cp'))
+              : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-tasks-button', onClick: () => { setTasksOpen(true); setOpen(false) } }, t('tasks')),
@@ -1654,6 +1774,7 @@ window.__ModuleLoader__.load({
         projectsOpen ? h(ProjectsDialog, { t, me: state.me, onClose: () => setProjectsOpen(false) }) : null,
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
+        cpOpen ? h(CopilotDialog, { t, onClose: () => setCpOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

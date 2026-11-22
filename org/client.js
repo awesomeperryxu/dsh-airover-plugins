@@ -68,6 +68,27 @@ window.__ModuleLoader__.load({
       'mcp.name': '名称（小写字母、数字、- 或 _，如 crm）', 'mcp.desc': '说明（可选）', 'mcp.url': 'MCP 地址（https://…，streamable-http）',
       'mcp.headers': '鉴权头，每行一个，如 Authorization: Bearer xxx', 'mcp.headersKeep': '留空则保留现有鉴权头', 'mcp.confirmDelete': '确定删除这个 MCP 服务？',
       'mcp.empty': '组织还没有登记 MCP 服务', 'mcp.error': 'MCP 服务加载失败', 'mcp.save': '保存', 'mcp.badHeader': '鉴权头格式应为「名称: 值」',
+      wf: '工作流',
+      'wf.title': '组织工作流', 'wf.subtitle': '用画布把开始、模型、条件与结束串起来；由网关执行，运行轨迹与模型用量都会入库。',
+      'wf.readonly': '你可以运行已启用的工作流；新建、修改与删除由管理员或 AI 业务伙伴操作。',
+      'wf.new': '新建工作流', 'wf.empty': '还没有工作流', 'wf.error': '工作流加载失败',
+      'wf.col.name': '名称', 'wf.col.nodes': '节点', 'wf.col.status': '状态', 'wf.col.version': '版本', 'wf.col.by': '更新人', 'wf.col.last': '最近运行',
+      'wf.on': '已启用', 'wf.off': '已停用', 'wf.run': '运行', 'wf.edit': '编辑', 'wf.delete': '删除',
+      'wf.confirmDelete': '确定删除这个工作流？运行历史会一并删除。',
+      'wf.name': '名称（1–64 字）', 'wf.desc': '说明（可选）', 'wf.save': '保存', 'wf.back': '返回列表', 'wf.enabled': '启用',
+      'wf.add': '添加节点', 'wf.start': '开始', 'wf.model': '模型', 'wf.condition': '条件', 'wf.end': '结束',
+      'wf.true': '真', 'wf.false': '假', 'wf.link': '从这里连出', 'wf.linking': '点目标节点完成连线', 'wf.unlink': '取消连线',
+      'wf.delNode': '删除节点', 'wf.edges': '连线', 'wf.noEdges': '还没有连线',
+      'wf.hint': '点节点查看配置，拖动可改位置；条件节点有「真 / 假」两个出口。',
+      'wf.startHint': '运行输入会作为 {{input}} 与 {{text}} 进入后续节点。',
+      'wf.system': '系统提示（可选）', 'wf.prompt': '提示词（可用 {{input}} 最初输入、{{text}} 当前文本）',
+      'wf.op': '判断方式', 'wf.value': '比较内容', 'wf.template': '输出模板（默认 {{text}}）',
+      'wf.op.contains': '包含', 'wf.op.notContains': '不包含', 'wf.op.equals': '等于', 'wf.op.notEquals': '不等于',
+      'wf.runTitle': '运行「{name}」', 'wf.input': '运行输入', 'wf.runNow': '开始运行', 'wf.running': '运行中…（最长约 3 分钟）',
+      'wf.output': '输出', 'wf.steps': '步骤', 'wf.step.node': '节点', 'wf.step.type': '类型', 'wf.step.result': '结果', 'wf.step.tokens': 'tokens',
+      'wf.ok': '成功', 'wf.failed': '失败', 'wf.ms': '耗时 {ms} ms', 'wf.history': '最近运行', 'wf.noHistory': '还没有运行记录',
+      'wf.badInput': '请输入运行内容',
+      'act.workflow.create': '新建工作流', 'act.workflow.update': '修改工作流', 'act.workflow.delete': '删除工作流', 'act.workflow.run': '运行工作流',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -129,6 +150,27 @@ window.__ModuleLoader__.load({
       'mcp.name': 'Name (lowercase letters, digits, - or _, e.g. crm)', 'mcp.desc': 'Description (optional)', 'mcp.url': 'MCP URL (https://…, streamable-http)',
       'mcp.headers': 'Auth headers, one per line, e.g. Authorization: Bearer xxx', 'mcp.headersKeep': 'Leave empty to keep the current headers', 'mcp.confirmDelete': 'Delete this MCP server?',
       'mcp.empty': 'No MCP servers registered yet', 'mcp.error': 'Could not load MCP servers', 'mcp.save': 'Save', 'mcp.badHeader': 'Use "Name: value" for each header',
+      wf: 'Workflows',
+      'wf.title': 'Organization workflows', 'wf.subtitle': 'Chain start, model, condition and end nodes on a canvas. The gateway runs them; every run and model call is recorded.',
+      'wf.readonly': 'You can run enabled workflows. Admins and AI business partners create and edit them.',
+      'wf.new': 'New workflow', 'wf.empty': 'No workflows yet', 'wf.error': 'Could not load workflows',
+      'wf.col.name': 'Name', 'wf.col.nodes': 'Nodes', 'wf.col.status': 'Status', 'wf.col.version': 'Version', 'wf.col.by': 'Updated by', 'wf.col.last': 'Last run',
+      'wf.on': 'Enabled', 'wf.off': 'Disabled', 'wf.run': 'Run', 'wf.edit': 'Edit', 'wf.delete': 'Delete',
+      'wf.confirmDelete': 'Delete this workflow? Its run history is deleted too.',
+      'wf.name': 'Name (1–64 chars)', 'wf.desc': 'Description (optional)', 'wf.save': 'Save', 'wf.back': 'Back to list', 'wf.enabled': 'Enabled',
+      'wf.add': 'Add node', 'wf.start': 'Start', 'wf.model': 'Model', 'wf.condition': 'Condition', 'wf.end': 'End',
+      'wf.true': 'true', 'wf.false': 'false', 'wf.link': 'Connect from here', 'wf.linking': 'Click the target node to connect', 'wf.unlink': 'Cancel',
+      'wf.delNode': 'Delete node', 'wf.edges': 'Connections', 'wf.noEdges': 'No connections yet',
+      'wf.hint': 'Click a node to edit it; drag to move. Condition nodes have true / false exits.',
+      'wf.startHint': 'The run input becomes {{input}} and {{text}} for downstream nodes.',
+      'wf.system': 'System prompt (optional)', 'wf.prompt': 'Prompt (use {{input}} for the original input, {{text}} for the current text)',
+      'wf.op': 'Compare', 'wf.value': 'Value', 'wf.template': 'Output template (default {{text}})',
+      'wf.op.contains': 'contains', 'wf.op.notContains': 'does not contain', 'wf.op.equals': 'equals', 'wf.op.notEquals': 'does not equal',
+      'wf.runTitle': 'Run “{name}”', 'wf.input': 'Input', 'wf.runNow': 'Run', 'wf.running': 'Running… (up to ~3 minutes)',
+      'wf.output': 'Output', 'wf.steps': 'Steps', 'wf.step.node': 'Node', 'wf.step.type': 'Type', 'wf.step.result': 'Result', 'wf.step.tokens': 'tokens',
+      'wf.ok': 'Succeeded', 'wf.failed': 'Failed', 'wf.ms': 'Took {ms} ms', 'wf.history': 'Recent runs', 'wf.noHistory': 'No runs yet',
+      'wf.badInput': 'Enter some input',
+      'act.workflow.create': 'Created workflow', 'act.workflow.update': 'Changed workflow', 'act.workflow.delete': 'Deleted workflow', 'act.workflow.run': 'Ran workflow',
     }
 
     const STYLES = `
@@ -178,6 +220,27 @@ window.__ModuleLoader__.load({
 .apd-sk-form input, .apd-sk-form textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
 .apd-sk-form textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
 .apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.apd-wf-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.apd-wf-bar input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-wf-canvas { position: relative; overflow: auto; height: 440px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); background-color: var(--dsw-alias-bg-base, #fff); background-image: radial-gradient(var(--dsw-alias-border-primary, rgba(127,127,127,.28)) 1px, transparent 1px); background-size: 16px 16px; }
+.apd-wf-inner { position: relative; }
+.apd-wf-node { position: absolute; width: 168px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: var(--dsw-alias-bg-base, #fff); font-size: 12px; cursor: grab; user-select: none; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.apd-wf-node[data-sel=true] { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.35); }
+.apd-wf-node b { display: block; font-weight: 500; margin-bottom: 2px; }
+.apd-wf-node span { color: var(--dsw-alias-label-secondary); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apd-wf-port { position: absolute; right: -10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.45)); background: var(--dsw-alias-bg-base, #fff); color: inherit; font-size: 10px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.apd-wf-port[data-when=false] { top: 36px; }
+.apd-wf-port[data-on=true] { background: #6366f1; color: #fff; border-color: #6366f1; }
+.apd-wf-edges { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.apd-wf-edges li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-wf-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 16px; }
+@media (max-width: 820px) { .apd-wf-grid { grid-template-columns: 1fr; } }
+.apd-wf-panel { padding: 12px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); display: grid; gap: 8px; align-content: start; }
+.apd-wf-panel h3 { margin: 0; font-size: 13px; font-weight: 500; }
+.apd-wf-panel label { display: grid; gap: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-wf-panel input, .apd-wf-panel select, .apd-wf-panel textarea { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-wf-panel textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.apd-wf-out { white-space: pre-wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 260px; overflow: auto; }
 `
 
     function OrgIcon() {
@@ -721,6 +784,286 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    const blankWorkflow = () => ({
+      name: '', description: '', enabled: true,
+      definition: {
+        nodes: [
+          { id: 'start', type: 'start', x: 40, y: 40, config: {} },
+          { id: 'end', type: 'end', x: 460, y: 40, config: { template: '{{text}}' } },
+        ],
+        edges: [{ from: 'start', to: 'end' }],
+      },
+    })
+
+    const WF_NODE_TYPES = ['model', 'condition', 'end']
+
+    function WorkflowEditor(props) {
+      const t = props.t
+      const [name, setName] = React.useState(props.initial.name)
+      const [description, setDescription] = React.useState(props.initial.description)
+      const [enabled, setEnabled] = React.useState(props.initial.enabled !== false)
+      const [def, setDef] = React.useState(() => JSON.parse(JSON.stringify(props.initial.definition)))
+      const [sel, setSel] = React.useState(def.nodes[0]?.id ?? null)
+      const [link, setLink] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const canvas = React.useRef(null)
+      const drag = React.useRef(null)
+
+      React.useEffect(() => {
+        const move = e => {
+          const d = drag.current
+          if (!d || !canvas.current) return
+          if (!d.moved && Math.abs(e.clientX - d.x0) < 4 && Math.abs(e.clientY - d.y0) < 4) return
+          d.moved = true
+          const rect = canvas.current.getBoundingClientRect()
+          const nx = Math.max(0, Math.round(e.clientX - rect.left - d.dx + canvas.current.scrollLeft))
+          const ny = Math.max(0, Math.round(e.clientY - rect.top - d.dy + canvas.current.scrollTop))
+          setDef(cur => ({ ...cur, nodes: cur.nodes.map(n => n.id === d.id ? { ...n, x: nx, y: ny } : n) }))
+        }
+        const up = () => { drag.current = null }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+        window.addEventListener('pointercancel', up)
+        return () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+          window.removeEventListener('pointercancel', up)
+        }
+      }, [])
+
+      const connect = to => {
+        if (!link) return
+        if (to === link.from) { setLink(null); return }
+        const { from, when } = link
+        setDef(d => ({
+          ...d,
+          edges: [...d.edges.filter(e => !(e.from === from && e.when === when)), when ? { from, to, when } : { from, to }],
+        }))
+        setLink(null)
+        setMsg(null)
+      }
+
+      const startDrag = (n, e) => {
+        if (e.button !== 0) return
+        if (link) { connect(n.id); return }
+        setSel(n.id)
+        if (!canvas.current) return
+        const rect = canvas.current.getBoundingClientRect()
+        drag.current = {
+          id: n.id, moved: false, x0: e.clientX, y0: e.clientY,
+          dx: e.clientX - rect.left - n.x + canvas.current.scrollLeft,
+          dy: e.clientY - rect.top - n.y + canvas.current.scrollTop,
+        }
+        e.preventDefault()
+      }
+
+      const node = def.nodes.find(n => n.id === sel) ?? null
+      const patchNode = patch => setDef(d => ({ ...d, nodes: d.nodes.map(n => n.id === sel ? { ...n, config: { ...n.config, ...patch } } : n) }))
+      const removeNode = () => {
+        if (!node || node.type === 'start') return
+        setDef(d => ({ nodes: d.nodes.filter(n => n.id !== sel), edges: d.edges.filter(e => e.from !== sel && e.to !== sel) }))
+        setSel(null)
+      }
+      const addNode = type => {
+        let id = type
+        let i = 1
+        while (def.nodes.some(n => n.id === id)) id = `${type}-${i++}`
+        const config = type === 'model' ? { system: '', prompt: '{{text}}' } : type === 'condition' ? { op: 'contains', value: '' } : { template: '{{text}}' }
+        setDef(d => ({ ...d, nodes: [...d.nodes, { id, type, x: 40 + (d.nodes.length % 4) * 200, y: 40 + Math.floor(d.nodes.length / 4) * 120, config }] }))
+        setSel(id)
+      }
+
+      const save = () => {
+        if (!name.trim()) { setMsg({ kind: 'error', text: t('wf.name') }); return }
+        setMsg({ kind: 'info', text: t('saving') })
+        const body = { name: name.trim(), description: description.trim(), enabled, definition: def }
+        const p = props.initial.id
+          ? api('PATCH', `/__aipaddle/api/workflows/${props.initial.id}`, body)
+          : api('POST', '/__aipaddle/api/workflows', body)
+        p.then(d => { setMsg({ kind: 'info', text: t('saved') }); props.onSaved(d.id ?? props.initial.id) })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+
+      const byId = id => def.nodes.find(n => n.id === id)
+      const previewOf = n => n.type === 'model' ? (n.config.system ? `[${n.config.system.slice(0, 12)}] ` : '') + (n.config.prompt ?? '')
+        : n.type === 'condition' ? `${t(`wf.op.${n.config.op}`)} «${n.config.value ?? ''}»`
+        : n.type === 'end' ? (n.config.template || '') : '{{input}}'
+      const width = Math.max(760, ...def.nodes.map(n => n.x + 240))
+      const height = Math.max(420, ...def.nodes.map(n => n.y + 160))
+
+      const port = (n, when, label) => h('button', {
+        key: when ?? 'next', type: 'button', className: 'apd-wf-port',
+        'data-when': when ?? 'next', 'data-on': link && link.from === n.id && link.when === when,
+        title: when ? `${t('wf.link')}（${label}）` : t('wf.link'),
+        onPointerDown: e => e.stopPropagation(),
+        onClick: e => { e.stopPropagation(); setLink(link && link.from === n.id && link.when === when ? null : { from: n.id, when }) },
+      }, label)
+
+      const nodeBox = n => h('div', {
+        key: n.id, className: 'apd-wf-node', 'data-sel': sel === n.id, 'data-testid': `wf-node-${n.id}`,
+        style: { left: n.x, top: n.y }, onPointerDown: e => startDrag(n, e),
+      },
+        h('b', null, `${t(`wf.${n.type}`)} · ${n.id}`),
+        h('span', null, previewOf(n) || '—'),
+        n.type === 'end' ? null : n.type === 'condition' ? [port(n, 'true', t('wf.true')), port(n, 'false', t('wf.false'))] : port(n, undefined, '→'))
+
+      const edgeList = h('ul', { className: 'apd-wf-edges' }, def.edges.map((e, i) => h('li', { key: `${e.from}-${e.to}-${e.when ?? ''}-${i}` },
+        h('span', null, `${e.from} → ${e.to}${e.when ? `（${e.when === 'true' ? t('wf.true') : t('wf.false')}）` : ''}`),
+        h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '1px 8px' }, onClick: () => setDef(d => ({ ...d, edges: d.edges.filter((_, j) => j !== i) })) }, t('wf.delete')))))
+      const edgeLines = def.edges.map((e, i) => {
+        const a = byId(e.from)
+        const b = byId(e.to)
+        if (!a || !b) return null
+        return h('line', {
+          key: i, x1: a.x + 84, y1: a.y + 22, x2: b.x + 84, y2: b.y + 22,
+          stroke: e.when === 'true' ? '#22c55e' : e.when === 'false' ? '#f59e0b' : 'var(--dsw-alias-label-secondary, #888)',
+          strokeWidth: 1.5, markerEnd: 'url(#apd-wf-arrow)',
+        })
+      })
+
+      const inspector = !node ? h('p', { className: 'apd-m-off' }, t('wf.hint')) : h(React.Fragment, null,
+        h('h3', null, `${t(`wf.${node.type}`)} · ${node.id}`),
+        node.type === 'start' ? h('p', { className: 'apd-m-off' }, t('wf.startHint')) : null,
+        node.type === 'model' ? h(React.Fragment, null,
+          h('label', null, t('wf.system'), h('textarea', { value: node.config.system ?? '', onChange: e => patchNode({ system: e.target.value }) })),
+          h('label', null, t('wf.prompt'), h('textarea', { value: node.config.prompt ?? '', onChange: e => patchNode({ prompt: e.target.value }) }))) : null,
+        node.type === 'condition' ? h(React.Fragment, null,
+          h('label', null, t('wf.op'), h('select', { value: node.config.op ?? 'contains', onChange: e => patchNode({ op: e.target.value }) },
+            ['contains', 'notContains', 'equals', 'notEquals'].map(op => h('option', { key: op, value: op }, t(`wf.op.${op}`))))),
+          h('label', null, t('wf.value'), h('input', { value: node.config.value ?? '', onChange: e => patchNode({ value: e.target.value }) }))) : null,
+        node.type === 'end' ? h('label', null, t('wf.template'), h('input', { value: node.config.template ?? '', onChange: e => patchNode({ template: e.target.value }) })) : null,
+        node.type === 'start' ? null : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: removeNode }, t('wf.delNode')))
+
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'workflow-back', onClick: props.onBack }, `← ${t('wf.back')}`),
+          h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-save', onClick: save }, t('wf.save'))),
+        h('div', { className: 'apd-wf-bar' },
+          h('input', { placeholder: t('wf.name'), 'aria-label': t('wf.name'), value: name, maxLength: 64, style: { flex: '1 1 200px' }, onChange: e => setName(e.target.value) }),
+          h('input', { placeholder: t('wf.desc'), 'aria-label': t('wf.desc'), value: description, maxLength: 500, style: { flex: '2 1 260px' }, onChange: e => setDescription(e.target.value) }),
+          h('label', { style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 } },
+            h('input', { type: 'checkbox', checked: enabled, onChange: e => setEnabled(e.target.checked) }), t('wf.enabled'))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        link ? h('p', { className: 'apd-m-msg', role: 'status' }, `${t('wf.linking')}（${t('wf.unlink')}）`,
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginLeft: 8, marginTop: 0, padding: '1px 8px' }, onClick: () => setLink(null) }, t('wf.unlink'))) : null,
+        h('div', { className: 'apd-wf-grid' },
+          h('div', { ref: canvas, className: 'apd-wf-canvas', 'data-testid': 'workflow-canvas' },
+            h('div', { className: 'apd-wf-inner', style: { width, height } },
+              h('svg', { width, height, style: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } },
+                h('defs', null, h('marker', { id: 'apd-wf-arrow', markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' },
+                  h('path', { d: 'M0 0 L8 4 L0 8 z', fill: 'context-stroke' }))),
+                edgeLines),
+              def.nodes.map(nodeBox))),
+          h('div', { className: 'apd-wf-panel' },
+            inspector,
+            h('h3', { style: { marginTop: 8 } }, t('wf.add')),
+            h('div', { className: 'apd-u-bar' }, WF_NODE_TYPES.map(type => h('button', { key: type, type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => addNode(type) }, `+ ${t(`wf.${type}`)}`))),
+            h('h3', { style: { marginTop: 8 } }, t('wf.edges')), edgeList)))
+    }
+
+    function WorkflowRunner(props) {
+      const t = props.t
+      const [input, setInput] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [res, setRes] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      const [runs, setRuns] = React.useState([])
+      const loadRuns = React.useCallback(() => api('GET', `/__aipaddle/api/workflows/${props.wf.id}/runs?limit=10`)
+        .then(d => setRuns(d.runs)).catch(() => {}), [props.wf.id])
+      React.useEffect(() => { loadRuns() }, [loadRuns])
+      const run = () => {
+        if (!input.trim()) { setErr(t('wf.badInput')); return }
+        setBusy(true); setErr(null); setRes(null)
+        api('POST', `/__aipaddle/api/workflows/${props.wf.id}/run`, { input })
+          .then(d => { setRes(d); return loadRuns() })
+          .catch(e => setErr(e.message))
+          .finally(() => setBusy(false))
+      }
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'workflow-runner-back', onClick: props.onBack }, `← ${t('wf.back')}`)),
+        h('label', { style: { display: 'grid', gap: 4, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' } }, t('wf.input'),
+          h('textarea', { value: input, maxLength: 8000, style: { minHeight: 90, padding: 8, borderRadius: 8, border: '1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35))', background: 'transparent', color: 'inherit', font: 'inherit' }, onChange: e => setInput(e.target.value) })),
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-primary', disabled: busy, 'data-testid': 'workflow-run-now', onClick: run }, busy ? t('wf.running') : t('wf.runNow'))),
+        err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
+        res ? h('div', null,
+          h('p', { className: 'apd-m-msg', 'data-kind': res.status === 'succeeded' ? 'info' : 'error', role: 'status', 'data-testid': 'workflow-run-status' },
+            `${t(res.status === 'succeeded' ? 'wf.ok' : 'wf.failed')} · ${t('wf.ms').replace('{ms}', String(res.ms))}${res.error ? `：${res.error}` : ''} · ${res.steps.length} ${t('wf.steps')}`),
+          res.output !== null ? h('div', null, h('h3', { className: 'apd-u-h3' }, t('wf.output')), h('div', { className: 'apd-wf-out' }, res.output)) : null,
+          h('h3', { className: 'apd-u-h3' }, t('wf.steps')),
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['node', 'type', 'result', 'tokens'].map(k => h('th', { key: k }, t(`wf.step.${k}`))))),
+            h('tbody', null, res.steps.map((s, i) => h('tr', { key: i },
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, s.nodeId),
+              h('td', null, t(`wf.${s.nodeType}`)),
+              h('td', { className: s.ok ? '' : 'apd-m-msg' }, s.ok ? (s.output ?? '') : (s.error ?? '')),
+              h('td', { className: 'apd-u-num' }, s.nodeType === 'model' ? `${s.promptTokens}+${s.completionTokens}` : '—')))))) : null,
+        h('h3', { className: 'apd-u-h3' }, t('wf.history')),
+        runs.length === 0 ? h('p', { className: 'apd-m-off' }, t('wf.noHistory')) : h('ul', { className: 'apd-wf-edges' }, runs.map(r => h('li', { key: r.id },
+          h('span', null, `${fmtAt(r.startedAt)} · ${t(r.status === 'succeeded' ? 'wf.ok' : 'wf.failed')}${r.byName ? ` · ${r.byName}` : ''}${r.mine ? t('you') : ''}`),
+          h('span', null, `${r.steps} ${t('wf.steps')}`)))))
+    }
+
+    function WorkflowDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [editing, setEditing] = React.useState(null)
+      const [running, setRunning] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/workflows').then(setData)
+        .catch(e => setMsg({ kind: 'error', text: `${t('wf.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => {
+          if (e.key !== 'Escape') return
+          if (editing) setEditing(null)
+          else if (running) setRunning(null)
+          else props.onClose()
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [editing, running])
+      const edit = w => api('GET', `/__aipaddle/api/workflows/${w.id}`)
+        .then(full => setEditing({ id: full.id, name: full.name, description: full.description, enabled: full.enabled, definition: full.definition }))
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const remove = w => {
+        if (!window.confirm(t('wf.confirmDelete'))) return
+        api('DELETE', `/__aipaddle/api/workflows/${w.id}`).then(load).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const manage = data?.canManage
+      const cell = w => h('td', { className: 'apd-m-off' }, w.lastRunAt ? `${fmtAt(w.lastRunAt)} · ${t(w.lastStatus === 'succeeded' ? 'wf.ok' : 'wf.failed')}` : '—')
+      const rows = (data?.workflows ?? []).map(w => h('tr', { key: w.id, 'data-testid': `workflow-row-${w.name}` },
+        h('td', null, h('div', { style: { fontWeight: 500 } }, w.name), w.description ? h('div', { className: 'apd-m-off' }, w.description) : null),
+        h('td', { className: 'apd-u-num' }, String(w.nodes)),
+        h('td', { className: w.enabled ? '' : 'apd-m-off' }, t(w.enabled ? 'wf.on' : 'wf.off')),
+        h('td', { className: 'apd-m-off' }, `v${w.version}`),
+        h('td', { className: 'apd-m-off' }, w.updatedBy || '—'),
+        cell(w),
+        h('td', null, h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'button', className: 'apd-org-primary', disabled: !w.enabled, 'data-testid': `workflow-run-${w.name}`, onClick: () => setRunning(w) }, t('wf.run')),
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => edit(w) }, t('wf.edit')) : null,
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => remove(w) }, t('wf.delete')) : null))))
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('wf.title'), 'data-testid': 'aipaddle-workflows-dialog', style: editing ? { width: 'min(1180px, 100%)' } : null },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, editing ? (editing.id ? t('wf.edit') : t('wf.new')) : running ? t('wf.runTitle').replace('{name}', running.name) : t('wf.title')),
+              h('p', null, data && !manage && !editing && !running ? t('wf.readonly') : t('wf.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              manage && !editing && !running ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-new', onClick: () => setEditing(blankWorkflow()) }, t('wf.new')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          editing ? h(WorkflowEditor, { t, initial: editing, onBack: () => setEditing(null), onSaved: () => { setEditing(null); load() } })
+            : running ? h(WorkflowRunner, { t, wf: running, onBack: () => { setRunning(null); load() } })
+            : h(React.Fragment, null,
+              h('table', { className: 'apd-m-table' },
+                h('thead', null, h('tr', null, ['name', 'nodes', 'status', 'version', 'by', 'last'].map(k => h('th', { key: k }, t(`wf.col.${k}`))), h('th', null, t('col.action')))),
+                h('tbody', null, rows)),
+              data && data.workflows.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('wf.empty')) : null))),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -732,6 +1075,7 @@ window.__ModuleLoader__.load({
       const [skOpen, setSkOpen] = React.useState(false)
       const [mcpOpen, setMcpOpen] = React.useState(false)
       const [modelOpen, setModelOpen] = React.useState(false)
+      const [wfOpen, setWfOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -749,6 +1093,7 @@ window.__ModuleLoader__.load({
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-audit-button', onClick: () => { setAuditing(true); setOpen(false) } }, t('audit'))
               : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-skills-button', onClick: () => { setSkOpen(true); setOpen(false) } }, t('skills')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-workflows-button', onClick: () => { setWfOpen(true); setOpen(false) } }, t('wf')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-button', onClick: () => { setModelOpen(true); setOpen(false) } }, t('model')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
@@ -762,6 +1107,7 @@ window.__ModuleLoader__.load({
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
         mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
+        wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

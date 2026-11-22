@@ -1374,7 +1374,7 @@ window.__ModuleLoader__.load({
             h('div', null, h('h2', null, editing ? (editing.id ? t('wf.edit') : t('wf.new'))
               : running ? t('wf.runTitle').replace('{name}', running.name)
               : trgFor ? t('wf.triggersTitle').replace('{name}', trgFor.name) : t('wf.title')),
-              h('p', null, data && !manage && !editing && !running && !trgFor ? t('wf.readonly') : t('wf.subtitle'))),
+              h('p', null, data && !manage && !editing && !running && !trgFor ? t('wf.readonly') : trgFor ? '' : t('wf.subtitle'))),
             h('div', { className: 'apd-u-bar' },
               manage && !editing && !running && !trgFor ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-new', onClick: () => setEditing(blankWorkflow()) }, t('wf.new')) : null,
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),

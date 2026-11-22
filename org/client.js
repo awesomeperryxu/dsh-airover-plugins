@@ -166,6 +166,12 @@ window.__ModuleLoader__.load({
       'nd.empty': '还没有通知渠道。加一个后，相关事件会自动推送。',
       'nd.needName': '请填写渠道名称', 'nd.needEvents': '至少选一个通知事件', 'nd.needMembers': '至少选一位收件成员', 'nd.needUrl': '请填写 Webhook 地址',
       'nd.confirmDelete': '确定删除这个通知渠道？', 'nd.never': '从未发送', 'nd.host': '主机 {host}', 'nd.loadingMembers': '正在加载成员…',
+      'nd.hist.title': '发送记录', 'nd.hist.hint': '失败会自动重试，最多 3 回（1 / 5 / 15 分钟）；也可以点「重试」立刻再排一次。',
+      'nd.hist.refresh': '刷新', 'nd.hist.empty': '还没有发送记录', 'nd.hist.loadFailed': '发送记录加载失败',
+      'nd.hist.col.time': '时间', 'nd.hist.col.channel': '渠道', 'nd.hist.col.event': '事件', 'nd.hist.col.status': '状态', 'nd.hist.col.attempts': '次数', 'nd.hist.col.error': '错误',
+      'nd.hist.st.ok': '已发送', 'nd.hist.st.pending': '排队重试', 'nd.hist.st.error': '失败',
+      'nd.hist.retry': '重试', 'nd.hist.retryQueued': '已重新排队，约半分钟内发出',
+      'act.notify.delivery.retry': '重试通知投递',
       'act.notify.channel.create': '新建通知渠道', 'act.notify.channel.update': '修改通知渠道',
       'act.notify.channel.delete': '删除通知渠道', 'act.notify.channel.test': '试发通知渠道',
       'act.copilot.token.create': '签发 Copilot 令牌', 'act.copilot.token.update': '修改 Copilot 令牌',
@@ -330,6 +336,12 @@ window.__ModuleLoader__.load({
       'nd.empty': 'No channels yet. Add one and matching events will be pushed automatically.',
       'nd.needName': 'Name the channel', 'nd.needEvents': 'Pick at least one event', 'nd.needMembers': 'Pick at least one recipient', 'nd.needUrl': 'Enter the webhook URL',
       'nd.confirmDelete': 'Delete this channel?', 'nd.never': 'Never', 'nd.host': 'Host {host}', 'nd.loadingMembers': 'Loading members…',
+      'nd.hist.title': 'Delivery history', 'nd.hist.hint': 'Failed sends retry automatically up to 3 times (1 / 5 / 15 min); use “Retry” to queue one immediately.',
+      'nd.hist.refresh': 'Refresh', 'nd.hist.empty': 'No deliveries yet', 'nd.hist.loadFailed': 'Could not load delivery history',
+      'nd.hist.col.time': 'Time', 'nd.hist.col.channel': 'Channel', 'nd.hist.col.event': 'Event', 'nd.hist.col.status': 'Status', 'nd.hist.col.attempts': 'Tries', 'nd.hist.col.error': 'Error',
+      'nd.hist.st.ok': 'Sent', 'nd.hist.st.pending': 'Queued', 'nd.hist.st.error': 'Failed',
+      'nd.hist.retry': 'Retry', 'nd.hist.retryQueued': 'Queued again — sends within half a minute',
+      'act.notify.delivery.retry': 'Retried notification delivery',
       'act.notify.channel.create': 'Created notification channel', 'act.notify.channel.update': 'Changed notification channel',
       'act.notify.channel.delete': 'Deleted notification channel', 'act.notify.channel.test': 'Sent test notification',
       'act.copilot.token.create': 'Issued Copilot token', 'act.copilot.token.update': 'Changed Copilot token',
@@ -1750,8 +1762,12 @@ window.__ModuleLoader__.load({
       const [members, setMembers] = React.useState(null)
       const [msg, setMsg] = React.useState(null)
       const [form, setForm] = React.useState(null)
+      const [hist, setHist] = React.useState(null)
       const load = React.useCallback(() => api('GET', '/__aipaddle/api/notify/channels').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('nd.error')}：${e.message}` })), [])
-      React.useEffect(() => { load() }, [load])
+      const loadHist = React.useCallback(() => api('GET', '/__aipaddle/api/notify/deliveries?limit=50')
+        .then(r => setHist(r.deliveries ?? []))
+        .catch(e => { setHist([]); setMsg({ kind: 'error', text: `${t('nd.hist.loadFailed')}：${e.message}` }) }), [])
+      React.useEffect(() => { load(); loadHist() }, [load, loadHist])
       React.useEffect(() => {
         api('GET', '/__aipaddle/api/org/members')
           .then(r => setMembers((r.members ?? []).filter(m => m.status === 'active')))
@@ -1762,7 +1778,7 @@ window.__ModuleLoader__.load({
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [])
-      const act = p => { p.then(() => { setMsg(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const act = p => { p.then(() => { setMsg(null); loadHist(); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
       const startNew = () => { setMsg(null); setForm({ id: null, name: '', kind: 'email', events: ['approval.pending'], userIds: [], url: '' }) }
       const startEdit = ch => { setMsg(null); setForm({ id: ch.id, name: ch.name, kind: ch.kind, events: ch.events.slice(), userIds: ch.userIds.slice(), url: '' }) }
       const toggleEvent = ev => setForm(f => ({ ...f, events: f.events.includes(ev) ? f.events.filter(x => x !== ev) : [...f.events, ev] }))
@@ -1783,12 +1799,18 @@ window.__ModuleLoader__.load({
         const p = f.id
           ? api('PATCH', `/__aipaddle/api/notify/channels/${f.id}`, body)
           : api('POST', '/__aipaddle/api/notify/channels', { ...body, kind: f.kind })
-        p.then(() => { setForm(null); setMsg(null); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+        p.then(() => { setForm(null); setMsg(null); loadHist(); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
       }
       const runTest = ch => {
         setMsg({ kind: 'info', text: t('saving') })
         api('POST', `/__aipaddle/api/notify/channels/${ch.id}/test`)
           .then(() => setMsg({ kind: 'info', text: t('nd.testOk') }))
+          .catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      /** 失败投递手动重排：交给网关扫描器再发一次，列表刷新后状态显示为排队中。 */
+      const retryRow = r => {
+        api('POST', `/__aipaddle/api/notify/deliveries/${r.id}/retry`)
+          .then(() => { setMsg({ kind: 'info', text: t('nd.hist.retryQueued') }); loadHist() })
           .catch(err => setMsg({ kind: 'error', text: err.message }))
       }
       const events = data?.events ?? []
@@ -1822,6 +1844,29 @@ window.__ModuleLoader__.load({
         h('div', { className: 'apd-u-bar' },
           h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'notify-save' }, t('nd.save')),
           h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'notify-cancel', onClick: () => { setForm(null); setMsg(null) } }, t('nd.cancel')))) : null
+      const stateColor = s => s === 'ok' ? 'var(--dsw-alias-state-success-primary,#4ade80)' : s === 'pending' ? 'var(--dsw-alias-state-warn-primary,#fbbf24)' : 'var(--dsw-alias-state-error-primary,#f87171)'
+      const histView = h('div', { style: { marginTop: 20 }, 'data-testid': 'notify-hist' },
+        h('div', { className: 'apd-u-bar', style: { alignItems: 'baseline', justifyContent: 'space-between' } },
+          h('div', null,
+            h('h3', { style: { margin: 0, fontSize: 14 } }, t('nd.hist.title')),
+            h('p', { className: 'apd-m-off', style: { margin: '2px 0 0', fontSize: 12 } }, t('nd.hist.hint'))),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'notify-hist-refresh', onClick: loadHist }, t('nd.hist.refresh'))),
+        hist === null ? null
+          : hist.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, t('nd.hist.empty'))
+            : h('table', { className: 'apd-m-table' },
+              h('thead', null, h('tr', null,
+                ['time', 'channel', 'event', 'status', 'attempts', 'error'].map(k => h('th', { key: k }, t(`nd.hist.col.${k}`))),
+                h('th', null, t('col.action')))),
+              h('tbody', null, hist.map(r => h('tr', { key: r.id, 'data-testid': `notify-hist-row-${r.id}` },
+                h('td', { className: 'apd-m-off' }, new Date(r.createdAt).toLocaleString('zh-CN', { hour12: false })),
+                h('td', null, r.channelName),
+                h('td', null, t(`nd.ev.${r.event}`)),
+                h('td', { style: { color: stateColor(r.status) } }, t(`nd.hist.st.${r.status}`)),
+                h('td', { className: 'apd-m-off' }, String(r.attempts)),
+                h('td', { className: 'apd-m-off', title: r.error ?? '', style: { maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r.error ?? '—'),
+                h('td', null, r.status === 'error'
+                  ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-hist-retry-${r.id}`, onClick: () => retryRow(r) }, t('nd.hist.retry'))
+                  : null))))))
       return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
         h('style', null, STYLES),
         h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('nd.title'), 'data-testid': 'aipaddle-notify-dialog' },
@@ -1846,7 +1891,8 @@ window.__ModuleLoader__.load({
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-test-${ch.name}`, onClick: () => runTest(ch) }, t('nd.test')),
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-toggle-${ch.name}`, onClick: () => act(api('PATCH', `/__aipaddle/api/notify/channels/${ch.id}`, { enabled: !ch.enabled })) }, t(ch.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-delete-${ch.name}`, onClick: () => { if (window.confirm(t('nd.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/notify/channels/${ch.id}`)) } }, t('wf.trg.delete')))))))),
-          data && data.channels.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('nd.empty')) : null)),
+          data && data.channels.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('nd.empty')) : null,
+          histView)),
         document.body)
     }
 

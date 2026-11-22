@@ -355,12 +355,12 @@ window.__ModuleLoader__.load({
 .apd-wf-panel input, .apd-wf-panel select, .apd-wf-panel textarea { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
 .apd-wf-panel textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .apd-wf-out { white-space: pre-wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 260px; overflow: auto; }
-.apd-pm-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); }
-.apd-pm-badge[data-state=on_track] { color: #15803d; border-color: rgba(21,128,61,.3); background: rgba(21,128,61,.08); }
-.apd-pm-badge[data-state=at_risk] { color: #b45309; border-color: rgba(180,83,9,.3); background: rgba(180,83,9,.08); }
-.apd-pm-badge[data-state=overdue] { color: #b91c1c; border-color: rgba(185,28,28,.3); background: rgba(185,28,28,.08); }
-.apd-pm-badge[data-state=archived] { color: var(--dsw-alias-label-secondary); }
-.apd-pm-report { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.7; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 220px; overflow: auto; margin: 0; }
+.apd-pm-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); }
+.apd-pm-badge[data-state=on_track] { color: var(--dsw-alias-state-success-primary, #15803d); }
+.apd-pm-badge[data-state=at_risk] { color: var(--dsw-alias-state-warn-primary, #b45309); }
+.apd-pm-badge[data-state=overdue] { color: var(--dsw-alias-state-error-primary, #b91c1c); }
+.apd-pm-badge[data-state=archived] { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; }
+.apd-pm-report { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.7; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); margin: 0; }
 .apd-pm-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 @media (max-width: 820px) { .apd-pm-grid { grid-template-columns: 1fr; } }
 .apd-pm-block { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
@@ -1183,53 +1183,55 @@ window.__ModuleLoader__.load({
         projectForm,
       ]
 
-      const p = detail.project
-      const detailView = [
-        h('div', { className: 'apd-m-head' },
-          h('div', null,
-            h('div', { className: 'apd-u-bar' }, h('h2', null, p.name), badge(p.name, p.health)),
-            h('p', null, `${dueText(p)} · ${t('pm.col.owner')}：${p.owner ? p.owner.name : t('pm.noOwner')} · ${progress(detail.project.counts)}`)),
-          h('div', { className: 'apd-u-bar' },
-            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-back', onClick: () => { setDetail(null); setForm(null); setMsForm(null); load() } }, t('pm.back')),
-            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(p) }, t('pm.edit')) : null,
-            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => archive(p) }, p.status === 'archived' ? t('pm.unarchive') : t('pm.archive')) : null,
-            canDelete(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => removeProject(p) }, t('pm.delete')) : null,
-            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
-        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
-        h('div', { className: 'apd-pm-block' },
-          h('div', { className: 'apd-u-bar', style: { justifyContent: 'space-between', marginBottom: 8 } },
-            h('h3', { style: { margin: 0, fontSize: 13, fontWeight: 500 } }, t('pm.report')),
-            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-copy', onClick: copyReport }, copied ? t('pm.copied') : t('pm.copy'))),
-          h('pre', { className: 'apd-pm-report', 'data-testid': 'pm-report' }, detail.report)),
-        h('div', { className: 'apd-pm-grid' },
+      const detailView = detail ? (() => {
+        const p = detail.project
+        return [
+          h('div', { className: 'apd-m-head' },
+            h('div', null,
+              h('div', { className: 'apd-u-bar' }, h('h2', null, p.name), badge(p.name, p.health)),
+              h('p', null, `${dueText(p)} · ${t('pm.col.owner')}：${p.owner ? p.owner.name : t('pm.noOwner')} · ${progress(detail.project.counts)}`)),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-back', onClick: () => { setDetail(null); setForm(null); setMsForm(null); load() } }, t('pm.back')),
+              canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(p) }, t('pm.edit')) : null,
+              canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => archive(p) }, p.status === 'archived' ? t('pm.unarchive') : t('pm.archive')) : null,
+              canDelete(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => removeProject(p) }, t('pm.delete')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
           h('div', { className: 'apd-pm-block' },
-            h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.col.ms')),
-            detail.milestones.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.ms.empty')) : null,
-            detail.milestones.map(m => h('div', { key: m.id, className: 'apd-u-bar', style: { marginBottom: 6 }, 'data-testid': `pm-ms-${m.title}` },
-              h('button', { type: 'button', className: m.status === 'done' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-toggle-${m.title}`, 'aria-pressed': m.status === 'done', title: t('pm.ms.toggle'), onClick: () => toggleMilestone(m) }, m.status === 'done' ? '✓' : '○'),
-              h('span', { style: { flex: 1, textDecoration: m.status === 'done' ? 'line-through' : 'none' } }, m.title, m.dueDate ? h('span', { className: 'apd-m-off' }, ` · ${m.dueDate}`) : null),
-              canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-del-${m.title}`, title: t('pm.ms.delete'), onClick: () => removeMilestone(m) }, '×') : null)),
-            canEdit(p) ? (msForm ? h('form', { className: 'apd-u-bar', style: { marginTop: 10 }, onSubmit: addMilestone, 'data-testid': 'aipaddle-milestone-form' },
-              h('input', { required: true, placeholder: t('pm.ms.title'), 'aria-label': t('pm.ms.title'), value: msForm.title, maxLength: 60, onChange: e => setMsForm({ ...msForm, title: e.target.value }) }),
-              h('input', { type: 'date', 'aria-label': t('pm.ms.due'), value: msForm.dueDate, onChange: e => setMsForm({ ...msForm, dueDate: e.target.value }) }),
-              h('button', { type: 'submit', className: 'apd-org-primary' }, t('pm.ms.add')),
-              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setMsForm(null) }, t('pm.cancel')))
-              : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 10 }, onClick: () => setMsForm({ title: '', dueDate: '' }) }, t('pm.ms.add'))) : null),
-          h('div', { className: 'apd-pm-block' },
-            h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.tasks')),
-            detail.tasks.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.tasks.empty')) : null,
-            detail.tasks.map(task => h('div', { key: task.id, style: { marginBottom: 8 }, 'data-testid': `pm-task-${task.title}` },
-              h('div', { style: { fontWeight: 500, textDecoration: task.status === 'done' ? 'line-through' : 'none' } }, task.title),
-              h('div', { className: 'apd-u-bar', style: { marginTop: 4 } },
-                h('span', { className: 'apd-m-off', style: { fontSize: 12 } }, task.assignee ? task.assignee.name : t('tk.unassigned')),
-                TASK_STATUSES.map(s => h('button', {
-                  key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
-                  'data-testid': `pm-task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
-                  onClick: () => { if (task.status !== s) setTaskStatus(task, s) },
-                }, t(`tk.st.${s}`))))),
-            h('p', { className: 'apd-m-off', style: { marginTop: 10, fontSize: 12 } }, t('pm.tasks.hint'))))),
-        projectForm,
-      ]
+            h('div', { className: 'apd-u-bar', style: { justifyContent: 'space-between', marginBottom: 8 } },
+              h('h3', { style: { margin: 0, fontSize: 13, fontWeight: 500 } }, t('pm.report')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-copy', onClick: copyReport }, copied ? t('pm.copied') : t('pm.copy'))),
+            h('pre', { className: 'apd-pm-report', 'data-testid': 'pm-report' }, detail.report)),
+          h('div', { className: 'apd-pm-grid' },
+            h('div', { className: 'apd-pm-block' },
+              h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.col.ms')),
+              detail.milestones.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.ms.empty')) : null,
+              detail.milestones.map(m => h('div', { key: m.id, className: 'apd-u-bar', style: { marginBottom: 6 }, 'data-testid': `pm-ms-${m.title}` },
+                h('button', { type: 'button', className: m.status === 'done' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-toggle-${m.title}`, 'aria-pressed': m.status === 'done', title: t('pm.ms.toggle'), onClick: () => toggleMilestone(m) }, m.status === 'done' ? '✓' : '○'),
+                h('span', { style: { flex: 1, textDecoration: m.status === 'done' ? 'line-through' : 'none' } }, m.title, m.dueDate ? h('span', { className: 'apd-m-off' }, ` · ${m.dueDate}`) : null),
+                canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-del-${m.title}`, title: t('pm.ms.delete'), onClick: () => removeMilestone(m) }, '×') : null)),
+              canEdit(p) ? (msForm ? h('form', { className: 'apd-u-bar', style: { marginTop: 10 }, onSubmit: addMilestone, 'data-testid': 'aipaddle-milestone-form' },
+                h('input', { required: true, placeholder: t('pm.ms.title'), 'aria-label': t('pm.ms.title'), value: msForm.title, maxLength: 60, onChange: e => setMsForm({ ...msForm, title: e.target.value }) }),
+                h('input', { type: 'date', 'aria-label': t('pm.ms.due'), value: msForm.dueDate, onChange: e => setMsForm({ ...msForm, dueDate: e.target.value }) }),
+                h('button', { type: 'submit', className: 'apd-org-primary' }, t('pm.ms.add')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setMsForm(null) }, t('pm.cancel')))
+                : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 10 }, onClick: () => setMsForm({ title: '', dueDate: '' }) }, t('pm.ms.add'))) : null),
+            h('div', { className: 'apd-pm-block' },
+              h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.tasks')),
+              detail.tasks.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.tasks.empty')) : null,
+              detail.tasks.map(task => h('div', { key: task.id, style: { marginBottom: 8 }, 'data-testid': `pm-task-${task.title}` },
+                h('div', { style: { fontWeight: 500, textDecoration: task.status === 'done' ? 'line-through' : 'none' } }, task.title),
+                h('div', { className: 'apd-u-bar', style: { marginTop: 4 } },
+                  h('span', { className: 'apd-m-off', style: { fontSize: 12 } }, task.assignee ? task.assignee.name : t('tk.unassigned')),
+                  TASK_STATUSES.map(s => h('button', {
+                    key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
+                    'data-testid': `pm-task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
+                    onClick: () => { if (task.status !== s) setTaskStatus(task, s) },
+                  }, t(`tk.st.${s}`))))),
+              h('p', { className: 'apd-m-off', style: { marginTop: 10, fontSize: 12 } }, t('pm.tasks.hint'))))),
+          projectForm,
+        ]
+      })() : null
 
       return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
         h('style', null, STYLES),

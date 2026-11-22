@@ -177,6 +177,15 @@ window.__ModuleLoader__.load({
       'act.copilot.token.create': '签发 Copilot 令牌', 'act.copilot.token.update': '修改 Copilot 令牌',
       'act.copilot.token.rotate': '重置 Copilot 令牌', 'act.copilot.token.delete': '删除 Copilot 令牌', 'act.copilot.answer': 'Copilot 对外回答',
       'act.workflow.create': '新建工作流', 'act.workflow.update': '修改工作流', 'act.workflow.delete': '删除工作流', 'act.workflow.run': '运行工作流',
+      'wecom': '企微登录', 'wecom.title': '企业微信扫码登录', 'wecom.subtitle': '配置企微自建应用后，成员可在登录页扫码进入。应用 Secret 加密保存，接口不回显。',
+      'wecom.error': '企微登录配置加载失败',
+      'wecom.enabled': '开启扫码登录',
+      'wecom.corpid': 'CorpID（企业 ID，ww 开头）', 'wecom.agentid': 'AgentID（应用编号）', 'wecom.secret': '应用 Secret', 'wecom.secretKeep': '已保存，留空不修改',
+      'wecom.fileName': '可信域名验证文件名（如 WW_verify_xxx.txt，可留空）', 'wecom.fileContent': '验证文件内容',
+      'wecom.callback': '回调地址（填到应用登录授权的回调域名）', 'wecom.save': '保存',
+      'wecom.hint': '开启后登录页出现「企业微信扫码登录」。成员首次扫码若未绑定，页面会显示其企微账号，管理员在「成员管理」里给对应成员填上即可。',
+      'col.wecom': '企微账号', 'col.wecomNone': '未绑定',
+      'act.wecom.settings.update': '修改企微登录配置', 'act.member.wecom_bind': '绑定成员企微账号', 'act.auth.wecom_unbound': '企微扫码未绑定',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -347,6 +356,15 @@ window.__ModuleLoader__.load({
       'act.copilot.token.create': 'Issued Copilot token', 'act.copilot.token.update': 'Changed Copilot token',
       'act.copilot.token.rotate': 'Rotated Copilot token', 'act.copilot.token.delete': 'Deleted Copilot token', 'act.copilot.answer': 'Copilot external answer',
       'act.workflow.create': 'Created workflow', 'act.workflow.update': 'Changed workflow', 'act.workflow.delete': 'Deleted workflow', 'act.workflow.run': 'Ran workflow',
+      'wecom': 'WeCom login', 'wecom.title': 'WeCom QR sign-in', 'wecom.subtitle': 'After you configure the WeCom app, members can sign in by scanning on the login page. The app secret is encrypted and never echoed back.',
+      'wecom.error': 'Could not load WeCom settings',
+      'wecom.enabled': 'Enable QR sign-in',
+      'wecom.corpid': 'CorpID (starts with ww)', 'wecom.agentid': 'AgentID', 'wecom.secret': 'App secret', 'wecom.secretKeep': 'Saved — leave blank to keep',
+      'wecom.fileName': 'Domain verification file name (e.g. WW_verify_xxx.txt, optional)', 'wecom.fileContent': 'Verification file content',
+      'wecom.callback': 'Callback URL (set as the trusted domain for app login)', 'wecom.save': 'Save',
+      'wecom.hint': 'Once enabled, the login page shows a WeCom sign-in button. If a member scans before being bound, the page shows their WeCom account for an admin to fill in under Members.',
+      'col.wecom': 'WeCom', 'col.wecomNone': 'Not bound',
+      'act.wecom.settings.update': 'Changed WeCom login settings', 'act.member.wecom_bind': 'Bound member WeCom account', 'act.auth.wecom_unbound': 'WeCom scan not bound',
     }
 
     const STYLES = `
@@ -473,6 +491,7 @@ window.__ModuleLoader__.load({
       }, [])
       const act = (fn) => { setMsg({ kind: 'info', text: t('saving') }); fn().then(() => { setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
       const update = (id, patch) => act(() => api('PATCH', `/__aipaddle/api/org/members/${id}`, patch))
+      const bindWecom = (id, userid) => act(() => api('PUT', `/__aipaddle/api/org/members/${id}/wecom`, { userid: userid || null }))
       const add = e => { e.preventDefault(); act(() => api('POST', '/__aipaddle/api/org/members', form).then(() => setForm({ name: '', email: '', password: '', role: 'User' }))) }
       const fmt = iso => iso ? new Date(iso).toLocaleString() : t('never')
       const rows = (data?.members ?? []).map(m => {
@@ -481,6 +500,12 @@ window.__ModuleLoader__.load({
         return h('tr', { key: m.id, 'data-testid': `member-row-${m.email}` },
           h('td', null, m.name, self ? t('you') : ''),
           h('td', null, m.email),
+          h('td', null, data.canWrite
+            ? h('input', { defaultValue: m.wecomUserid ?? '', placeholder: t('col.wecomNone'), maxLength: 64,
+                'aria-label': `${m.name} ${t('col.wecom')}`, 'data-testid': `member-wecom-${m.email}`,
+                onBlur: e => { const v = e.target.value.trim(); if (v !== (m.wecomUserid ?? '')) bindWecom(m.id, v) },
+                onKeyDown: e => { if (e.key === 'Enter') e.target.blur() } })
+            : h('span', { className: m.wecomUserid ? '' : 'apd-m-off' }, m.wecomUserid ?? t('col.wecomNone'))),
           h('td', null, h('select', { value: m.role, disabled: locked, 'aria-label': `${m.name} ${t('col.role')}`, onChange: e => update(m.id, { role: e.target.value }) },
             ROLE_KEYS.map(r => h('option', { key: r, value: r }, t(`role.${r}`))))),
           h('td', { className: m.status === 'active' ? '' : 'apd-m-off' }, t(`status.${m.status}`)),
@@ -495,7 +520,7 @@ window.__ModuleLoader__.load({
             h('div', null, h('h2', null, t('members.title')), h('p', null, data && !data.canWrite ? t('members.readonly') : t('members.subtitle'))),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
           h('table', { className: 'apd-m-table' },
-            h('thead', null, h('tr', null, ['name', 'email', 'role', 'status', 'lastActive', 'action'].map(k => h('th', { key: k }, t(`col.${k}`))))),
+            h('thead', null, h('tr', null, ['name', 'email', 'wecom', 'role', 'status', 'lastActive', 'action'].map(k => h('th', { key: k }, t(`col.${k}`))))),
             h('tbody', null, rows)),
           data?.canWrite ? h('form', { className: 'apd-m-add', onSubmit: add, 'data-testid': 'aipaddle-add-member' },
             h('h3', null, t('add.title')),
@@ -1896,6 +1921,58 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    /** 企微扫码登录：自建应用三件套 + 可信域名验证文件。Secret 只写不读，留空即沿用旧值。 */
+    function WecomDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/wecom/login').then(d => {
+        setData(d)
+        const s = d.settings
+        setForm({ enabled: s?.enabled ?? false, corpid: s?.corpid ?? '', agentid: s?.agentid ?? '', secret: '',
+          verifyFileName: s?.verifyFileName ?? '', verifyFileContent: s?.verifyFileContent ?? '' })
+      }).catch(e => setMsg({ kind: 'error', text: `${t('wecom.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const save = e => {
+        e.preventDefault()
+        setMsg({ kind: 'info', text: t('saving') })
+        const body = { enabled: form.enabled, corpid: form.corpid.trim(), agentid: form.agentid.trim(),
+          verifyFileName: form.verifyFileName.trim() || null, verifyFileContent: form.verifyFileContent.trim() || null,
+          ...(form.secret ? { secret: form.secret } : {}) }
+        api('PUT', '/__aipaddle/api/wecom/login', body).then(() => { setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const field = (key, label, extra = {}) => h('label', { className: 'apd-mdl-field' }, h('span', null, label),
+        h('input', { id: `apd-wecom-${key}`, value: form[key], onChange: e => setForm({ ...form, [key]: e.target.value }), ...extra }))
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES + '.apd-mdl-field{display:grid;gap:4px;font-size:12px;color:var(--apd-muted,#888)}'),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('wecom.title'), 'data-testid': 'aipaddle-wecom-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('wecom.title')), h('p', null, t('wecom.subtitle'))),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status', 'data-testid': 'aipaddle-wecom-msg' }, msg.text) : null,
+          form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-wecom-form', autoComplete: 'off' },
+            h('label', { className: 'apd-mdl-field', style: { display: 'flex', gap: 8, alignItems: 'center' } },
+              h('input', { type: 'checkbox', checked: form.enabled, 'data-testid': 'wecom-enabled', onChange: e => setForm({ ...form, enabled: e.target.checked }) }),
+              h('span', null, t('wecom.enabled'))),
+            field('corpid', t('wecom.corpid'), { placeholder: 'ww1234567890abcdef' }),
+            field('agentid', t('wecom.agentid'), { inputMode: 'numeric', placeholder: '1000002' }),
+            field('secret', t('wecom.secret'), { type: 'password', autoComplete: 'new-password', placeholder: data?.settings?.hasSecret ? t('wecom.secretKeep') : '' }),
+            field('verifyFileName', t('wecom.fileName'), { placeholder: 'WW_verify_xxxxxxxxxxxxxxxx.txt' }),
+            field('verifyFileContent', t('wecom.fileContent'), { maxLength: 200 }),
+            h('label', { className: 'apd-mdl-field' }, h('span', null, t('wecom.callback')),
+              h('input', { readOnly: true, value: `${location.origin}/__aipaddle/auth/wecom/callback`, onFocus: e => e.target.select() })),
+            h('p', { className: 'apd-m-off', style: { fontSize: 12, margin: 0 } }, t('wecom.hint')),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'aipaddle-wecom-save' }, t('wecom.save')))) : null)),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -1913,6 +1990,7 @@ window.__ModuleLoader__.load({
       const [wfOpen, setWfOpen] = React.useState(false)
       const [cpOpen, setCpOpen] = React.useState(false)
       const [notifyOpen, setNotifyOpen] = React.useState(false)
+      const [wecomOpen, setWecomOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -1938,6 +2016,9 @@ window.__ModuleLoader__.load({
             state.me.role === 'Admin'
               ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-notify-button', onClick: () => { setNotifyOpen(true); setOpen(false) } }, t('nd'))
               : null,
+            state.me.role === 'Admin'
+              ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-wecom-button', onClick: () => { setWecomOpen(true); setOpen(false) } }, t('wecom'))
+              : null,
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-tasks-button', onClick: () => { setTasksOpen(true); setOpen(false) } }, t('tasks')),
@@ -1959,6 +2040,7 @@ window.__ModuleLoader__.load({
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         cpOpen ? h(CopilotDialog, { t, onClose: () => setCpOpen(false) }) : null,
         notifyOpen ? h(NotifyDialog, { t, onClose: () => setNotifyOpen(false) }) : null,
+        wecomOpen ? h(WecomDialog, { t, onClose: () => setWecomOpen(false) }) : null,
         h('style', null, STYLES),
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),

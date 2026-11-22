@@ -72,6 +72,13 @@ window.__ModuleLoader__.load({
       'mcp.name': '名称（小写字母、数字、- 或 _，如 crm）', 'mcp.desc': '说明（可选）', 'mcp.url': 'MCP 地址（https://…，streamable-http）',
       'mcp.headers': '鉴权头，每行一个，如 Authorization: Bearer xxx', 'mcp.headersKeep': '留空则保留现有鉴权头', 'mcp.confirmDelete': '确定删除这个 MCP 服务？',
       'mcp.empty': '组织还没有登记 MCP 服务', 'mcp.error': 'MCP 服务加载失败', 'mcp.save': '保存', 'mcp.badHeader': '鉴权头格式应为「名称: 值」',
+      agents: '数字员工', 'ag.title': '数字员工与团队', 'ag.subtitle': '管理员预置的岗位，每位成员都能在「智能体」里选到，新会话按岗位提示词与工具集运行。改动约 1 分钟内生效；已在跑的会话不受影响。',
+      'ag.readonly': '以下数字员工由管理员预置，成员可直接选用。', 'ag.new': '新建数字员工',
+      'ag.col.name': '名称', 'ag.col.team': '团队', 'ag.col.summary': '职责', 'ag.col.status': '状态', 'ag.col.version': '版本',
+      'ag.name': '岗位名称（如：销售助理）', 'ag.team': '团队（可选，如：销售部）', 'ag.summary': '职责说明（显示在预设卡片上）',
+      'ag.prompt': '角色提示词（选填；不填则按名称与职责自动生成）', 'ag.confirmDelete': '确定删除这个数字员工？已开的会话不受影响，之后新会话将选不到它。',
+      'ag.empty': '组织还没有预置数字员工', 'ag.error': '数字员工加载失败', 'ag.save': '保存',
+      'act.agent.create': '新建数字员工', 'act.agent.update': '修改数字员工', 'act.agent.delete': '删除数字员工',
       wf: '工作流',
       'wf.title': '组织工作流', 'wf.subtitle': '用画布把开始、模型、条件与结束串起来；由网关执行，运行轨迹与模型用量都会入库。',
       'wf.readonly': '你可以运行已启用的工作流；新建、修改与删除由管理员或 AI 业务伙伴操作。',
@@ -158,6 +165,13 @@ window.__ModuleLoader__.load({
       'mcp.name': 'Name (lowercase letters, digits, - or _, e.g. crm)', 'mcp.desc': 'Description (optional)', 'mcp.url': 'MCP URL (https://…, streamable-http)',
       'mcp.headers': 'Auth headers, one per line, e.g. Authorization: Bearer xxx', 'mcp.headersKeep': 'Leave empty to keep the current headers', 'mcp.confirmDelete': 'Delete this MCP server?',
       'mcp.empty': 'No MCP servers registered yet', 'mcp.error': 'Could not load MCP servers', 'mcp.save': 'Save', 'mcp.badHeader': 'Use "Name: value" for each header',
+      agents: 'Digital employees', 'ag.title': 'Digital employees & teams', 'ag.subtitle': 'Roles preset by the admin. Every member can pick them in the agent picker; new sessions run with the role prompt and toolset. Changes reach all members within about a minute; running conversations are unaffected.',
+      'ag.readonly': 'These digital employees are preset by admins and are ready to use.', 'ag.new': 'New digital employee',
+      'ag.col.name': 'Name', 'ag.col.team': 'Team', 'ag.col.summary': 'Responsibilities', 'ag.col.status': 'Status', 'ag.col.version': 'Version',
+      'ag.name': 'Role name (e.g. Sales assistant)', 'ag.team': 'Team (optional, e.g. Sales)', 'ag.summary': 'Responsibilities (shown on the preset card)',
+      'ag.prompt': 'Role prompt (optional; generated from name and responsibilities if empty)', 'ag.confirmDelete': 'Delete this digital employee? Open conversations are unaffected, but new ones will no longer offer it.',
+      'ag.empty': 'No digital employees preset yet', 'ag.error': 'Could not load digital employees', 'ag.save': 'Save',
+      'act.agent.create': 'Created digital employee', 'act.agent.update': 'Changed digital employee', 'act.agent.delete': 'Deleted digital employee',
       wf: 'Workflows',
       'wf.title': 'Organization workflows', 'wf.subtitle': 'Chain start, model, condition and end nodes on a canvas. The gateway runs them; every run and model call is recorded.',
       'wf.readonly': 'You can run enabled workflows. Admins and AI business partners create and edit them.',
@@ -810,6 +824,60 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    function AgentsDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/agents').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('ag.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const save = e => {
+        e.preventDefault()
+        act(form.id
+          ? api('PATCH', `/__aipaddle/api/agents/${form.id}`, { name: form.name, team: form.team, summary: form.summary, prompt: form.prompt })
+          : api('POST', '/__aipaddle/api/agents', { name: form.name, team: form.team, summary: form.summary, prompt: form.prompt }))
+      }
+      const manage = data?.canManage
+      const cols = manage ? ['name', 'team', 'summary', 'status', 'version'] : ['name', 'team', 'summary']
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('ag.title'), 'data-testid': 'aipaddle-agents-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('ag.title')), h('p', null, data && !manage ? t('ag.readonly') : t('ag.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              manage ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-agents-new', onClick: () => setForm({ name: '', team: '', summary: '', prompt: '' }) }, t('ag.new')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, cols.map(k => h('th', { key: k }, t(`ag.col.${k}`))), manage ? h('th', null, t('col.action')) : null)),
+            h('tbody', null, (data?.agents ?? []).map(a => h('tr', { key: a.id, 'data-testid': `agent-row-${a.name}` },
+              h('td', null, a.name),
+              h('td', { className: 'apd-m-off' }, a.team || '—'),
+              h('td', null, a.summary),
+              manage ? h('td', { className: a.enabled ? '' : 'apd-m-off' }, t(a.enabled ? 'sk.on' : 'sk.off')) : null,
+              manage ? h('td', { className: 'apd-m-off' }, `v${a.version}`) : null,
+              manage ? h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm({ id: a.id, name: a.name, team: a.team ?? '', summary: a.summary, prompt: a.prompt }) }, t('sk.edit')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => act(api('PATCH', `/__aipaddle/api/agents/${a.id}`, { enabled: !a.enabled })) }, t(a.enabled ? 'sk.disable' : 'sk.enable')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('ag.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/agents/${a.id}`)) } }, t('sk.delete')))) : null)))),
+          data && data.agents.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('ag.empty')) : null,
+          form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-agents-form' },
+            h('input', { required: true, placeholder: t('ag.name'), 'aria-label': t('ag.name'), value: form.name, maxLength: 20, onChange: e => setForm({ ...form, name: e.target.value }) }),
+            h('input', { placeholder: t('ag.team'), 'aria-label': t('ag.team'), value: form.team, maxLength: 20, onChange: e => setForm({ ...form, team: e.target.value }) }),
+            h('input', { required: true, placeholder: t('ag.summary'), 'aria-label': t('ag.summary'), value: form.summary, maxLength: 200, onChange: e => setForm({ ...form, summary: e.target.value }) }),
+            h('textarea', { placeholder: t('ag.prompt'), 'aria-label': t('ag.prompt'), value: form.prompt, maxLength: 4000, style: { minHeight: 120 }, onChange: e => setForm({ ...form, prompt: e.target.value }) }),
+            h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'submit', className: 'apd-org-primary' }, t('ag.save')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),
+        document.body)
+    }
+
     const blankWorkflow = () => ({
       name: '', description: '', enabled: true,
       definition: {
@@ -1100,6 +1168,7 @@ window.__ModuleLoader__.load({
       const [kbOpen, setKbOpen] = React.useState(false)
       const [skOpen, setSkOpen] = React.useState(false)
       const [mcpOpen, setMcpOpen] = React.useState(false)
+      const [agOpen, setAgOpen] = React.useState(false)
       const [modelOpen, setModelOpen] = React.useState(false)
       const [wfOpen, setWfOpen] = React.useState(false)
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
@@ -1122,6 +1191,7 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-workflows-button', onClick: () => { setWfOpen(true); setOpen(false) } }, t('wf')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-model-button', onClick: () => { setModelOpen(true); setOpen(false) } }, t('model')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-mcp-button', onClick: () => { setMcpOpen(true); setOpen(false) } }, t('mcp')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-agents-button', onClick: () => { setAgOpen(true); setOpen(false) } }, t('agents')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-kb-button', onClick: () => { setKbOpen(true); setOpen(false) } }, t('kb')),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-usage-button', onClick: () => { setBilling(true); setOpen(false) } }, t('usage')),
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
@@ -1132,6 +1202,7 @@ window.__ModuleLoader__.load({
         kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,
         mcpOpen ? h(McpDialog, { t, onClose: () => setMcpOpen(false) }) : null,
+        agOpen ? h(AgentsDialog, { t, onClose: () => setAgOpen(false) }) : null,
         modelOpen ? h(ModelDialog, { t, onClose: () => setModelOpen(false) }) : null,
         wfOpen ? h(WorkflowDialog, { t, onClose: () => setWfOpen(false) }) : null,
         h('style', null, STYLES),

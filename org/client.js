@@ -26,11 +26,21 @@ window.__ModuleLoader__.load({
       'usage.title': '用量账单', 'usage.subtitle': '按北京时间自然月统计本组织每位成员的模型调用。', 'usage.self': '你本人的模型调用统计。',
       'usage.month': '月份', 'usage.calls': '调用次数', 'usage.prompt': '输入', 'usage.completion': '输出', 'usage.cached': '缓存命中', 'usage.total': '合计',
       'usage.byModel': '按模型', 'usage.model': '模型', 'usage.csv': '导出 CSV', 'usage.empty': '本月还没有模型调用', 'usage.error': '账单加载失败',
+      'usage.amount': '金额（元）', 'usage.money': '本月金额', 'usage.prices': '模型单价',
+      'usage.note': '金额按公开价目自动折算为人民币（1 美元 ≈ {rate} 元，价目抓取于 {at}）。',
+      'usage.noteStale': '价目上次抓取失败，金额沿用 {at} 的价目。',
+      'usage.unpriced': '未定价：{models}（只计 tokens，不计金额）',
+      'price.title': '模型单价', 'price.subtitle': '单价从公开价目表自动抓取（美元 / 百万 token，按汇率折成人民币）。手工改过的模型不再被自动覆盖。',
+      'price.model': '模型', 'price.in': '输入（元 / 百万 token）', 'price.out': '输出（元 / 百万 token）', 'price.source': '来源', 'price.updated': '更新时间',
+      'price.manual': '手动', 'price.auto': '自动', 'price.refresh': '刷新价目', 'price.refreshing': '正在抓取…',
+      'price.save': '保存', 'price.reset': '恢复自动', 'price.notPriced': '未定价', 'price.none': '还没有用到的模型', 'price.error': '单价加载失败',
+      'price.note': '共抓取 {n} 个模型；未匹配的模型只计 tokens。',
       audit: '审计日志', 'audit.title': '审计日志', 'audit.subtitle': '登录、成员变更与账单导出记录，只增不改。',
       'audit.at': '时间', 'audit.actor': '操作人', 'audit.action': '动作', 'audit.target': '对象', 'audit.detail': '详情',
       'audit.more': '加载更多', 'audit.empty': '暂无记录', 'audit.error': '审计日志加载失败',
       'act.auth.login': '登录', 'act.auth.login_failed': '登录失败', 'act.auth.locked': '登录被锁定', 'act.auth.logout': '退出登录',
       'act.member.create': '添加成员', 'act.member.update': '修改成员', 'act.usage.export': '导出账单',
+      'act.price.update': '修改模型单价', 'act.price.sync': '刷新价目',
       'act.kb.upload': '上传知识库文档', 'act.kb.delete': '删除知识库文档',
       kb: '知识库', 'kb.title': '组织知识库', 'kb.subtitle': '本组织共享的文档。对话中智能体会自动检索并标注来源。',
       'kb.readonly': '上传与删除由管理员或 AI 业务伙伴操作。', 'kb.upload': '上传文档', 'kb.hint': '支持 .txt .md .csv .pdf .docx，单个 ≤ 20MB',
@@ -77,11 +87,21 @@ window.__ModuleLoader__.load({
       'usage.title': 'Usage', 'usage.subtitle': 'Model calls per member, by calendar month (China time).', 'usage.self': 'Your own model calls.',
       'usage.month': 'Month', 'usage.calls': 'Calls', 'usage.prompt': 'Input', 'usage.completion': 'Output', 'usage.cached': 'Cached', 'usage.total': 'Total',
       'usage.byModel': 'By model', 'usage.model': 'Model', 'usage.csv': 'Export CSV', 'usage.empty': 'No model calls this month', 'usage.error': 'Could not load usage',
+      'usage.amount': 'Amount (CNY)', 'usage.money': 'Month total', 'usage.prices': 'Model prices',
+      'usage.note': 'Amounts are converted from a public price catalog (1 USD ≈ {rate} CNY, catalog fetched {at}).',
+      'usage.noteStale': 'The last price fetch failed; amounts use the catalog from {at}.',
+      'usage.unpriced': 'Unpriced: {models} (tokens only, no amount)',
+      'price.title': 'Model prices', 'price.subtitle': 'Prices are fetched from a public catalog (USD per million tokens) and converted to CNY. Models you edit by hand are no longer overwritten automatically.',
+      'price.model': 'Model', 'price.in': 'Input (CNY / M tokens)', 'price.out': 'Output (CNY / M tokens)', 'price.source': 'Source', 'price.updated': 'Updated',
+      'price.manual': 'Manual', 'price.auto': 'Auto', 'price.refresh': 'Refresh prices', 'price.refreshing': 'Fetching…',
+      'price.save': 'Save', 'price.reset': 'Back to auto', 'price.notPriced': 'Unpriced', 'price.none': 'No models in use yet', 'price.error': 'Could not load prices',
+      'price.note': '{n} models priced; unmatched models count tokens only.',
       audit: 'Audit log', 'audit.title': 'Audit log', 'audit.subtitle': 'Sign-ins, member changes and bill exports. Append-only.',
       'audit.at': 'Time', 'audit.actor': 'Actor', 'audit.action': 'Action', 'audit.target': 'Target', 'audit.detail': 'Detail',
       'audit.more': 'Load more', 'audit.empty': 'No records', 'audit.error': 'Could not load audit log',
       'act.auth.login': 'Signed in', 'act.auth.login_failed': 'Sign-in failed', 'act.auth.locked': 'Sign-in locked', 'act.auth.logout': 'Signed out',
       'act.member.create': 'Added member', 'act.member.update': 'Changed member', 'act.usage.export': 'Exported bill',
+      'act.price.update': 'Changed model price', 'act.price.sync': 'Refreshed prices',
       'act.kb.upload': 'Uploaded document', 'act.kb.delete': 'Deleted document',
       kb: 'Knowledge', 'kb.title': 'Knowledge base', 'kb.subtitle': 'Documents shared in this organization. The agent searches them and cites sources.',
       'kb.readonly': 'Admins and AI business partners manage documents.', 'kb.upload': 'Upload', 'kb.hint': '.txt .md .csv .pdf .docx, up to 20MB each',
@@ -140,7 +160,7 @@ window.__ModuleLoader__.load({
 @media (max-width: 720px) { .apd-m-add { grid-template-columns: 1fr; } }
 .apd-m-msg { margin-top: 12px; font-size: 12px; }
 .apd-m-msg[data-kind=error] { color: #ef4444; }
-.apd-u-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.apd-u-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
 @media (max-width: 720px) { .apd-u-tiles { grid-template-columns: repeat(2, 1fr); } }
 .apd-u-tile { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
 .apd-u-tile b { display: block; font-size: 20px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -263,12 +283,77 @@ window.__ModuleLoader__.load({
         h('span', { className: 'apd-org-v', 'data-testid': 'aipaddle-my-usage' }, total === null ? '—' : `${fmtTokens(total)} tokens`))
     }
 
+    /** 金额小到看不见时多给两位小数，免得一屏都是 ¥0.00 */
+    const fmtMoney = n => n === null || n === undefined ? '—' : `¥${n > 0 && n < 0.01 ? n.toFixed(4) : n.toFixed(2)}`
+    const fmtAt = iso => iso ? new Date(iso).toLocaleString() : '—'
+
+    function PricesDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [draft, setDraft] = React.useState({})
+      const [msg, setMsg] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const canEdit = props.role === 'Admin'
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/org/prices').then(d => {
+        setData(d)
+        setDraft(Object.fromEntries(d.prices.map(p => [p.model, { input: p.input === null ? '' : String(p.input), output: p.output === null ? '' : String(p.output) }])))
+      }).catch(e => setMsg({ kind: 'error', text: `${t('price.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const run = fn => { setBusy(true); setMsg(null); fn().then(() => load()).catch(e => setMsg({ kind: 'error', text: e.message })).finally(() => setBusy(false)) }
+      const save = model => run(() => api('POST', '/__aipaddle/api/org/prices', {
+        model,
+        input: draft[model]?.input === '' ? null : Number(draft[model]?.input),
+        output: draft[model]?.output === '' ? null : Number(draft[model]?.output),
+      }))
+      const reset = model => run(() => api('DELETE', `/__aipaddle/api/org/prices/${encodeURIComponent(model)}`))
+      const refresh = () => run(() => api('POST', '/__aipaddle/api/org/prices/refresh'))
+      const set = (model, k, v) => setDraft({ ...draft, [model]: { ...(draft[model] ?? {}), [k]: v } })
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('price.title'), 'data-testid': 'aipaddle-prices-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('price.title')), h('p', null, t('price.subtitle'))),
+            h('div', { className: 'apd-u-bar' },
+              canEdit ? h('button', { type: 'button', className: 'apd-org-primary', disabled: busy, 'data-testid': 'aipaddle-prices-refresh', onClick: refresh }, busy ? t('price.refreshing') : t('price.refresh')) : null,
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          data ? h('p', { className: 'apd-m-off' },
+            t('price.note').replace('{n}', data.prices.filter(p => p.input !== null || p.output !== null).length),
+            ' ',
+            data.ok ? `${t('price.updated')} ${fmtAt(data.fetchedAt)}（1 USD ≈ ${data.usdCny} CNY）` : `${t('usage.noteStale').replace('{at}', fmtAt(data.fetchedAt))}${data.detail ? `：${data.detail}` : ''}`) : null,
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null,
+              h('th', null, t('price.model')), h('th', { className: 'apd-u-num' }, t('price.in')), h('th', { className: 'apd-u-num' }, t('price.out')),
+              h('th', null, t('price.source')), h('th', null, t('price.updated')), canEdit ? h('th', null, t('col.action')) : null)),
+            h('tbody', null, (data?.prices ?? []).map(p => h('tr', { key: p.model, 'data-testid': `price-row-${p.model}` },
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, p.model),
+              h('td', { className: 'apd-u-num' }, canEdit
+                ? h('input', { className: 'apd-u-num', style: { width: 96, textAlign: 'right' }, inputMode: 'decimal', 'aria-label': `${p.model} ${t('price.in')}`, value: draft[p.model]?.input ?? '', onChange: e => set(p.model, 'input', e.target.value) })
+                : (p.input === null ? '—' : p.input)),
+              h('td', { className: 'apd-u-num' }, canEdit
+                ? h('input', { className: 'apd-u-num', style: { width: 96, textAlign: 'right' }, inputMode: 'decimal', 'aria-label': `${p.model} ${t('price.out')}`, value: draft[p.model]?.output ?? '', onChange: e => set(p.model, 'output', e.target.value) })
+                : (p.output === null ? '—' : p.output)),
+              h('td', { className: 'apd-m-off' }, p.manual ? t('price.manual') : p.catalogKey ? `${t('price.auto')} · ${p.catalogKey}` : t('price.notPriced')),
+              h('td', { className: 'apd-m-off' }, fmtAt(p.updatedAt)),
+              canEdit ? h('td', null, h('div', { className: 'apd-u-bar' },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, disabled: busy, onClick: () => save(p.model) }, t('price.save')),
+                p.manual ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, disabled: busy, onClick: () => reset(p.model) }, t('price.reset')) : null)) : null)))),
+          data && data.prices.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('price.none')) : null)),
+        document.body)
+    }
+
     function UsageDialog(props) {
       const t = props.t
       const months = recentMonths()
       const [month, setMonth] = React.useState(months[0])
       const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
+      const [prices, setPrices] = React.useState(false)
       React.useEffect(() => {
         setData(null); setErr(null)
         api('GET', `/__aipaddle/api/org/usage?month=${month}`).then(setData).catch(e => setErr(`${t('usage.error')}：${e.message}`))
@@ -280,6 +365,10 @@ window.__ModuleLoader__.load({
       }, [])
       const tot = data?.totals
       const tile = (label, v) => h('div', { className: 'apd-u-tile' }, h('span', null, label), h('b', null, v))
+      const money = data?.money
+      const note = money && money.fetchedAt
+        ? t(money.ok ? 'usage.note' : 'usage.noteStale').replace('{rate}', money.usdCny).replace('{at}', fmtAt(money.fetchedAt))
+        : null
       return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
         h('style', null, STYLES),
         h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('usage.title'), 'data-testid': 'aipaddle-usage-dialog' },
@@ -288,28 +377,35 @@ window.__ModuleLoader__.load({
             h('div', { className: 'apd-u-bar' },
               h('select', { value: month, 'aria-label': t('usage.month'), onChange: e => setMonth(e.target.value) }, months.map(m => h('option', { key: m, value: m }, m))),
               data?.scope === 'org' ? h('a', { href: `/__aipaddle/api/org/usage?month=${month}&format=csv`, download: true, 'data-testid': 'aipaddle-usage-csv' }, t('usage.csv')) : null,
+              props.canManage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-prices-button', onClick: () => setPrices(true) }, t('usage.prices')) : null,
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
           err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
           tot ? h('div', { className: 'apd-u-tiles' },
-            tile(t('usage.total'), fmtTokens(tot.prompt + tot.completion)), tile(t('usage.calls'), tot.calls),
+            tile(t('usage.money'), fmtMoney(tot.amount)), tile(t('usage.total'), fmtTokens(tot.prompt + tot.completion)), tile(t('usage.calls'), tot.calls),
             tile(t('usage.prompt'), fmtTokens(tot.prompt)), tile(t('usage.completion'), fmtTokens(tot.completion))) : null,
           data ? h('table', { className: 'apd-m-table' },
             h('thead', null, h('tr', null,
               h('th', null, t('col.name')), h('th', null, t('col.email')),
-              ['calls', 'prompt', 'completion', 'cached', 'total'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))))),
+              ['calls', 'prompt', 'completion', 'cached', 'total'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))),
+              h('th', { className: 'apd-u-num' }, t('usage.amount')))),
             h('tbody', null, data.members.map(m => h('tr', { key: m.id, 'data-testid': `usage-row-${m.email}` },
               h('td', null, m.name), h('td', { className: 'apd-m-off' }, m.email),
               h('td', { className: 'apd-u-num' }, m.calls), h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)),
               h('td', { className: 'apd-u-num' }, fmtTokens(m.completion)), h('td', { className: 'apd-u-num apd-m-off' }, fmtTokens(m.cached)),
-              h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt + m.completion)))))) : null,
+              h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt + m.completion)),
+              h('td', { className: 'apd-u-num', 'data-testid': `usage-amount-${m.email}` }, fmtMoney(m.amount)))))) : null,
           data && data.models.length ? h(React.Fragment, null,
             h('h3', { className: 'apd-u-h3' }, t('usage.byModel')),
             h('table', { className: 'apd-m-table' },
-              h('thead', null, h('tr', null, h('th', null, t('usage.model')), ['calls', 'prompt', 'completion'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))))),
+              h('thead', null, h('tr', null, h('th', null, t('usage.model')), ['calls', 'prompt', 'completion'].map(k => h('th', { key: k, className: 'apd-u-num' }, t(`usage.${k}`))), h('th', { className: 'apd-u-num' }, t('usage.amount')))),
               h('tbody', null, data.models.map(m => h('tr', { key: m.model },
                 h('td', null, m.model), h('td', { className: 'apd-u-num' }, m.calls),
-                h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)), h('td', { className: 'apd-u-num' }, fmtTokens(m.completion))))))) : null,
-          data && tot.calls === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty')) : null)),
+                h('td', { className: 'apd-u-num' }, fmtTokens(m.prompt)), h('td', { className: 'apd-u-num' }, fmtTokens(m.completion)),
+                h('td', { className: 'apd-u-num apd-m-off' }, m.priced ? fmtMoney(m.amount) : t('price.notPriced')))))) : null,
+          note ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, note) : null,
+          money && money.unpriced.length ? h('p', { className: 'apd-m-off' }, t('usage.unpriced').replace('{models}', money.unpriced.join('、'))) : null,
+          data && tot.calls === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty')) : null),
+        prices ? h(PricesDialog, { t, role: props.role, onClose: () => setPrices(false) }) : null),
         document.body)
     }
 
@@ -660,7 +756,7 @@ window.__ModuleLoader__.load({
             h('form', { method: 'post', action: '/__aipaddle/logout' }, h('button', { type: 'submit', className: 'apd-org-logout', style: { marginTop: 0 } }, t('logout')))))
       return h('div', { className: 'apd-org-wrap' },
         managing ? h(MembersDialog, { t, onClose: () => setManaging(false) }) : null,
-        billing ? h(UsageDialog, { t, onClose: () => setBilling(false) }) : null,
+        billing ? h(UsageDialog, { t, role: state.me.role, canManage: state.me.role === 'Admin' || state.me.role === 'Auditor', onClose: () => setBilling(false) }) : null,
         auditing ? h(AuditDialog, { t, onClose: () => setAuditing(false) }) : null,
         kbOpen ? h(KbDialog, { t, onClose: () => setKbOpen(false) }) : null,
         skOpen ? h(SkillsDialog, { t, onClose: () => setSkOpen(false) }) : null,

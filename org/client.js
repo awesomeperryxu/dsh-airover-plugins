@@ -994,7 +994,7 @@ window.__ModuleLoader__.load({
             h('input', { required: true, placeholder: t('tk.ph.title'), 'aria-label': t('tk.ph.title'), value: form.title, maxLength: 100, onChange: e => setForm({ ...form, title: e.target.value }) }),
             h('textarea', { placeholder: t('tk.ph.detail'), 'aria-label': t('tk.ph.detail'), value: form.detail, maxLength: 4000, style: { minHeight: 80 }, onChange: e => setForm({ ...form, detail: e.target.value }) }),
             h('div', { className: 'apd-u-bar' },
-              h('select', { 'aria-label': t('tk.assignee'), value: form.assignee, onChange: e => setForm({ ...form, assignee: e.target.value }) }, options),
+              h('select', { 'aria-label': t('tk.col.assignee'), value: form.assignee, onChange: e => setForm({ ...form, assignee: e.target.value }) }, options),
               h('select', { 'aria-label': t('tk.col.priority'), value: form.priority, onChange: e => setForm({ ...form, priority: e.target.value }) }, TASK_PRIORITIES.map(p => h('option', { key: p, value: p }, t(`tk.pri.${p}`)))),
               h('input', { type: 'date', 'aria-label': t('tk.col.due'), value: form.dueAt, onChange: e => setForm({ ...form, dueAt: e.target.value }) })),
             h('div', { className: 'apd-u-bar' },

@@ -197,6 +197,21 @@ window.__ModuleLoader__.load({
       'act.wecom.settings.update': '修改企微登录配置', 'act.member.wecom_bind': '绑定成员企微账号', 'act.auth.wecom_unbound': '企微扫码未绑定',
       'act.wecom.sync': '同步企微通讯录', 'act.member.wecom_deactivate': '通讯录同步自动停用成员',
       'act.member.wecom_create': '通讯录同步建号', 'act.wecom.sync.create': '通讯录批量建号', 'act.wecom.sync.ignore': '通讯录忽略成员',
+      'version': '上游版本', 'version.title': '上游版本中心',
+      'version.subtitle': '把分叉补丁重放到上游新版本：先构建候选镜像，再手动切换。只有平台管理员可见。',
+      'version.loadFailed': '版本状态加载失败',
+      'version.current': '当前基线', 'version.ref': '运行时提交',
+      'version.check': '检查上游', 'version.checked': '已拉取上游标签', 'version.neverChecked': '还没检查过上游版本', 'version.checkedAt': '检查于',
+      'version.recommended': '推荐', 'version.behind': '落后 {n} 个提交', 'version.upToDate': '已是最新',
+      'version.conflictOk': '补丁预检通过', 'version.conflictRisk': '补丁与上游冲突',
+      'version.build': '构建候选', 'version.rebuild': '重新构建', 'version.buildStarted': '已开始构建，可以关掉窗口，构建在后台跑',
+      'version.state.idle': '没有候选', 'version.state.running': '正在构建…', 'version.state.ready': '候选就绪', 'version.state.failed': '构建失败',
+      'version.switch': '切换到此版本', 'version.switchConfirm': '确认切换（中断 {n} 个会话）', 'version.switched': '已切换，重建了 {n} 个会话容器',
+      'version.log': '看构建日志', 'version.logHide': '收起日志', 'version.logEmpty': '还没有构建日志',
+      'version.note': '构建要重打包运行时并重建镜像，约十几分钟；切换会重建正在运行的成员容器，进行中的对话会中断。',
+      'version.confirmHint': '切换后成员下次发消息会自动用新镜像起容器。',
+      'version.cancel': '取消',
+      'act.platform_version.check': '检查上游版本', 'act.platform_version.build': '构建上游版本候选', 'act.platform_version.switch': '切换上游版本',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -387,10 +402,28 @@ window.__ModuleLoader__.load({
       'act.wecom.settings.update': 'Changed WeCom login settings', 'act.member.wecom_bind': 'Bound member WeCom account', 'act.auth.wecom_unbound': 'WeCom scan not bound',
       'act.wecom.sync': 'Synced WeCom directory', 'act.member.wecom_deactivate': 'Deactivated member on directory sync',
       'act.member.wecom_create': 'Created member on directory sync', 'act.wecom.sync.create': 'Batch-created members from directory', 'act.wecom.sync.ignore': 'Ignored directory member',
+      'version': 'Upstream', 'version.title': 'Upstream versions',
+      'version.subtitle': 'Replay the fork patches onto a new upstream tag: build a candidate image first, then switch manually. Platform admins only.',
+      'version.loadFailed': 'Failed to load version status',
+      'version.current': 'Current base', 'version.ref': 'Runtime commit',
+      'version.check': 'Check upstream', 'version.checked': 'Upstream tags fetched', 'version.neverChecked': 'Upstream not checked yet', 'version.checkedAt': 'Checked',
+      'version.recommended': 'Recommended', 'version.behind': '{n} commits behind', 'version.upToDate': 'Up to date',
+      'version.conflictOk': 'Patch preflight passed', 'version.conflictRisk': 'Patches conflict with upstream',
+      'version.build': 'Build candidate', 'version.rebuild': 'Rebuild', 'version.buildStarted': 'Build started; you can close this window, it runs in the background',
+      'version.state.idle': 'No candidate', 'version.state.running': 'Building…', 'version.state.ready': 'Candidate ready', 'version.state.failed': 'Build failed',
+      'version.switch': 'Switch to this build', 'version.switchConfirm': 'Confirm switch ({n} sessions interrupted)', 'version.switched': 'Switched; recreated {n} session containers',
+      'version.log': 'Show build log', 'version.logHide': 'Hide log', 'version.logEmpty': 'No build log yet',
+      'version.note': 'A build repacks the runtime and rebuilds the image, about ten minutes; switching recreates running member containers, interrupting live conversations.',
+      'version.confirmHint': 'After switching, members get the new image the next time a container starts.',
+      'version.cancel': 'Cancel',
+      'act.platform_version.check': 'Checked upstream versions', 'act.platform_version.build': 'Built upstream candidate', 'act.platform_version.switch': 'Switched upstream version',
     }
 
     const STYLES = `
 .apd-org-wrap { position: relative; }
+.apd-ver-btn { color: var(--dsw-alias-label-secondary, inherit); }
+.apd-ver-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: transparent; margin-left: 6px; margin-right: 2px; }
+.apd-ver-dot[data-on="1"] { background: #7c5cff; box-shadow: 0 0 0 3px rgba(124,92,255,.18); }
 .apd-org-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 .apd-org-btn:hover { background: var(--dsw-alias-bg-hover, rgba(127,127,127,.12)); }
 .apd-org-btn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2040,6 +2073,86 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    function VersionDialog(props) {
+      const t = props.t
+      const tf = (key, vars) => String(t(key)).replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k] != null ? String(vars[k]) : ''))
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [busy, setBusy] = React.useState('')
+      const [confirming, setConfirming] = React.useState(false)
+      const [logs, setLogs] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/version').then(d => { setData(d); return d })
+        .catch(e => { setMsg({ kind: 'error', text: `${t('version.loadFailed')}：${e.message}` }); return null }), [])
+      React.useEffect(() => { load() }, [load])
+      const running = data?.build?.state === 'running'
+      // 构建在后台跑，面板开着时每 5 秒看一次状态
+      React.useEffect(() => {
+        if (!running) return
+        const id = setInterval(() => { load() }, 5000)
+        return () => clearInterval(id)
+      }, [running, load])
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') props.onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [])
+      const run = (name, p, okText) => {
+        setBusy(name); setMsg(null)
+        p.then(d => { setMsg({ kind: 'info', text: typeof okText === 'function' ? okText(d) : okText }); return load() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+          .finally(() => { setBusy(''); setConfirming(false); if (props.onChanged) props.onChanged() })
+      }
+      const b = data?.build
+      const recommended = (data?.upstream?.tags ?? []).find(x => x.recommended)
+      const check = () => run('check', api('POST', '/__aipaddle/api/version/check'), t('version.checked'))
+      const buildIt = () => recommended && run('build', api('POST', '/__aipaddle/api/version/build', { tag: recommended.tag }), t('version.buildStarted'))
+      const switchIt = () => run('switch', api('POST', '/__aipaddle/api/version/switch'), d => tf('version.switched', { n: d.containers }))
+      const toggleLog = () => {
+        if (logs) { setLogs(null); return }
+        api('GET', '/__aipaddle/api/version/log').then(d => setLogs(d.lines)).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) props.onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('version.title'), 'data-testid': 'aipaddle-version-dialog' },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, t('version.title')), h('p', null, t('version.subtitle'))),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close'))),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status', 'data-testid': 'aipaddle-version-msg' }, msg.text) : null,
+          !data ? h('p', null, t('loading')) : h(React.Fragment, null,
+            h('div', { className: 'apd-org-card' },
+              h('span', { className: 'apd-org-k' }, t('version.current')),
+              h('span', { className: 'apd-org-v', 'data-testid': 'aipaddle-version-base' }, data.current.base || '—'),
+              h('span', { className: 'apd-org-k' }, t('version.ref')),
+              h('span', { className: 'apd-org-v' }, (data.current.ref || '—').slice(0, 10))),
+            h('p', { className: 'apd-m-off', style: { margin: '12px 0 0', fontSize: 12 } },
+              data.upstream ? `${t('version.checkedAt')} ${new Date(data.upstream.checkedAt).toLocaleString()}` : t('version.neverChecked')),
+            data.upstream?.tags?.length ? h('div', { style: { marginTop: 8 } }, data.upstream.tags.slice(0, 8).map(x => h('div', { key: x.tag, style: { display: 'flex', gap: 8, alignItems: 'center', padding: '4px 0', fontSize: 13 } },
+              h('span', { style: { flex: 1 } }, x.tag),
+              x.behind === 0 ? h('span', { className: 'apd-m-off' }, t('version.upToDate')) : h('span', { className: 'apd-m-off' }, tf('version.behind', { n: x.behind })),
+              x.recommended ? h('span', { style: { color: '#7c5cff', fontSize: 12 } }, t('version.recommended')) : null))) : null,
+            data.upstream ? h('p', { style: { margin: '8px 0 0', fontSize: 12, color: data.upstream.conflictRisk ? '#c0392b' : 'inherit' }, 'data-testid': 'aipaddle-version-conflict' },
+              data.upstream.conflictRisk ? `${t('version.conflictRisk')}：${data.upstream.conflictDetail}` : t('version.conflictOk')) : null,
+            h('div', { className: 'apd-u-bar', style: { marginTop: 12 } },
+              h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-version-check', disabled: Boolean(busy), onClick: check }, t('version.check')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-version-build', disabled: Boolean(busy) || running || !recommended, onClick: buildIt }, b?.state === 'failed' ? t('version.rebuild') : t('version.build'))),
+            h('section', { style: { marginTop: 16, borderTop: '1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25))', paddingTop: 12 } },
+              h('p', { style: { margin: 0 }, 'data-testid': 'aipaddle-version-build-state' },
+                `${b ? t(`version.state.${b.state}`) : ''}${b?.tag ? ` · ${b.tag}` : ''}${b?.ref ? ` · ${b.ref.slice(0, 10)}` : ''}`),
+              b?.state === 'failed' && b.error ? h('p', { style: { color: '#c0392b', fontSize: 12, margin: '6px 0 0', overflowWrap: 'anywhere' } }, b.error) : null,
+              b?.state === 'ready' ? h('div', { className: 'apd-u-bar', style: { marginTop: 8 } },
+                confirming
+                  ? h(React.Fragment, null,
+                    h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-version-switch-confirm', disabled: Boolean(busy), onClick: switchIt }, tf('version.switchConfirm', { n: data.runningContainers ?? 0 })),
+                    h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setConfirming(false) }, t('version.cancel')))
+                  : h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-version-switch', disabled: Boolean(busy), onClick: () => setConfirming(true) }, t('version.switch')),
+                confirming ? h('p', { className: 'apd-m-off', style: { fontSize: 12, margin: '6px 0 0' } }, t('version.confirmHint')) : null) : null,
+              h('div', { className: 'apd-u-bar', style: { marginTop: 8 } },
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'aipaddle-version-log', onClick: toggleLog }, logs ? t('version.logHide') : t('version.log'))),
+              logs ? h('pre', { style: { maxHeight: 220, overflow: 'auto', fontSize: 11, margin: '8px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }, 'data-testid': 'aipaddle-version-log-body' }, logs.length ? logs.join('\n') : t('version.logEmpty')) : null),
+            h('p', { className: 'apd-m-off', style: { fontSize: 12, margin: '12px 0 0' } }, t('version.note'))))),
+        document.body)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -2058,6 +2171,15 @@ window.__ModuleLoader__.load({
       const [cpOpen, setCpOpen] = React.useState(false)
       const [notifyOpen, setNotifyOpen] = React.useState(false)
       const [wecomOpen, setWecomOpen] = React.useState(false)
+      const [verOpen, setVerOpen] = React.useState(false)
+      const [ver, setVer] = React.useState(null)
+      // 非平台管理员拿 403，就不显示入口（服务端也拒）
+      const probeVersion = React.useCallback(() => {
+        fetch('/__aipaddle/api/version', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(setVer).catch(() => {})
+      }, [])
+      React.useEffect(() => { probeVersion() }, [probeVersion])
+      const verRec = (ver?.upstream?.tags ?? []).find(x => x.recommended)
+      const verHint = Boolean((verRec && verRec.behind > 0) || ver?.build?.state === 'ready')
       const label = state.kind === 'ok' ? `${state.me.tenantName ?? t('org')} · ${state.me.name}` : t('panel')
       const card = state.kind === 'loading' ? h('p', null, t('loading'))
         : state.kind === 'error' ? h('p', { role: 'alert' }, t('error'))
@@ -2108,7 +2230,11 @@ window.__ModuleLoader__.load({
         cpOpen ? h(CopilotDialog, { t, onClose: () => setCpOpen(false) }) : null,
         notifyOpen ? h(NotifyDialog, { t, onClose: () => setNotifyOpen(false) }) : null,
         wecomOpen ? h(WecomDialog, { t, onClose: () => setWecomOpen(false) }) : null,
+        verOpen ? h(VersionDialog, { t, onClose: () => { setVerOpen(false); probeVersion() }, onChanged: probeVersion }) : null,
         h('style', null, STYLES),
+        ver ? h('button', { type: 'button', className: 'apd-org-btn apd-ver-btn', 'data-testid': 'aipaddle-version-button', title: t('version.title'), onClick: () => { setVerOpen(true); setOpen(false) } },
+          h('span', { className: 'apd-ver-dot', 'data-on': verHint ? '1' : '0' }),
+          props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, t('version'))) : null,
         h('button', { type: 'button', className: 'apd-org-btn', 'data-testid': 'aipaddle-org-button', 'aria-expanded': open, onClick: () => setOpen(!open), title: label },
           h(OrgIcon), props.wide === false ? null : h('span', { className: 'apd-org-btn-name' }, label)),
         open ? h('div', { className: 'apd-org-pop', role: 'dialog', 'aria-label': t('title') },

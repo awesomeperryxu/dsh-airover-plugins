@@ -54,6 +54,9 @@ window.__ModuleLoader__.load({
       'sk.col.name': '技能名', 'sk.col.desc': '说明', 'sk.col.status': '状态', 'sk.col.version': '版本', 'sk.col.by': '更新人',
       'sk.on': '已启用', 'sk.off': '已停用', 'sk.edit': '编辑', 'sk.enable': '启用', 'sk.disable': '停用', 'sk.delete': '删除', 'sk.confirmDelete': '确定删除这个技能？',
       'sk.name': '技能名（小写字母、数字、连字符，如 weekly-report）', 'sk.desc': '说明：做什么、什么时候用（智能体据此判断）', 'sk.body': '技能内容（Markdown：步骤、格式要求、示例）',
+      'sk.files': '附加文件', 'sk.fileHint': '可选：随技能一起下发的文本文件，如 scripts/run.py、references/format.md。SKILL.md 由上面三项自动生成。',
+      'sk.filePath': '相对路径（如 scripts/run.py）', 'sk.fileBody': '文件内容', 'sk.addFile': '添加文件', 'sk.removeFile': '删除',
+      'sk.fileCount': '个附加文件',
       'sk.save': '保存并发布', 'sk.cancel': '取消', 'sk.empty': '组织还没有发布技能', 'sk.error': '技能加载失败',
       'sk.appr': '待审批', 'sk.apprApprove': '批准', 'sk.apprReject': '驳回', 'sk.apprWithdraw': '撤回', 'sk.apprDone': '已处理',
       'sk.submitted': '已提交审批，等待管理员批准', 'sk.confirmReject': '驳回这条审批？', 'sk.stale': '已失效',
@@ -259,6 +262,9 @@ window.__ModuleLoader__.load({
       'sk.col.name': 'Name', 'sk.col.desc': 'Description', 'sk.col.status': 'Status', 'sk.col.version': 'Version', 'sk.col.by': 'Updated by',
       'sk.on': 'Enabled', 'sk.off': 'Disabled', 'sk.edit': 'Edit', 'sk.enable': 'Enable', 'sk.disable': 'Disable', 'sk.delete': 'Delete', 'sk.confirmDelete': 'Delete this skill?',
       'sk.name': 'Name (lowercase letters, digits, hyphens, e.g. weekly-report)', 'sk.desc': 'Description: what it does and when to use it', 'sk.body': 'Instructions (Markdown: steps, format, examples)',
+      'sk.files': 'Attached files', 'sk.fileHint': 'Optional: text files shipped with the skill, e.g. scripts/run.py, references/format.md. SKILL.md is generated from the fields above.',
+      'sk.filePath': 'Relative path (e.g. scripts/run.py)', 'sk.fileBody': 'File content', 'sk.addFile': 'Add file', 'sk.removeFile': 'Remove',
+      'sk.fileCount': 'attached files',
       'sk.save': 'Save and publish', 'sk.cancel': 'Cancel', 'sk.empty': 'No skills published yet', 'sk.error': 'Could not load skills',
       'sk.appr': 'Pending approval', 'sk.apprApprove': 'Approve', 'sk.apprReject': 'Reject', 'sk.apprWithdraw': 'Withdraw', 'sk.apprDone': 'Done',
       'sk.submitted': 'Submitted for approval. An admin still needs to approve it.', 'sk.confirmReject': 'Reject this request?', 'sk.stale': 'No longer applies',
@@ -468,6 +474,9 @@ window.__ModuleLoader__.load({
 .apd-sk-form { display: grid; gap: 10px; margin-top: 20px; padding: 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
 .apd-sk-form input, .apd-sk-form textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
 .apd-sk-form textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
+.apd-sk-files { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-sk-file { display: grid; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-sk-file textarea { min-height: 110px; }
 .apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .apd-wf-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .apd-wf-bar input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
@@ -884,15 +893,20 @@ window.__ModuleLoader__.load({
       const reject = a => { if (!window.confirm(t('sk.confirmReject'))) return; decide(a, 'reject') }
       const save = e => {
         e.preventDefault()
+        // 附文件是全量替换：提交时给出的列表就是最终列表
+        const files = (form.files ?? []).filter(f => f.path.trim() || f.content).map(f => ({ path: f.path.trim(), content: f.content }))
         act(form.id
-          ? api('PATCH', `/__aipaddle/api/skills/${form.id}`, { description: form.description, body: form.body })
-          : api('POST', '/__aipaddle/api/skills', { name: form.name, description: form.description, body: form.body }))
+          ? api('PATCH', `/__aipaddle/api/skills/${form.id}`, { description: form.description, body: form.body, files })
+          : api('POST', '/__aipaddle/api/skills', { name: form.name, description: form.description, body: form.body, files }))
       }
+      const setFile = (i, patch) => setForm(f => ({ ...f, files: f.files.map((x, j) => (j === i ? { ...x, ...patch } : x)) }))
+      const addFile = () => setForm(f => ({ ...f, files: [...(f.files ?? []), { path: '', content: '' }] }))
+      const removeFile = i => setForm(f => ({ ...f, files: f.files.filter((_, j) => j !== i) }))
       const importFile = async e => {
         const f = e.target.files?.[0]
         if (!f) return
         const p = parseSkillMd(await f.text())
-        setForm({ name: p.name || '', description: p.description || '', body: p.body || '' })
+        setForm({ name: p.name || '', description: p.description || '', body: p.body || '', files: [] })
         e.target.value = ''
       }
       const manage = data?.canManage
@@ -905,7 +919,7 @@ window.__ModuleLoader__.load({
               manage ? h(React.Fragment, null,
                 h('input', { ref: fileRef, type: 'file', accept: '.md', style: { display: 'none' }, onChange: importFile }),
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => fileRef.current?.click() }, t('sk.import')),
-                h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-skill-new', onClick: () => setForm({ name: '', description: '', body: '' }) }, t('sk.new'))) : null,
+                h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-skill-new', onClick: () => setForm({ name: '', description: '', body: '', files: [] }) }, t('sk.new'))) : null,
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: props.onClose }, t('close')))),
           msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
           data && data.approvals?.length ? h('div', { 'data-testid': 'aipaddle-approvals', style: { marginTop: 16 } },
@@ -922,12 +936,12 @@ window.__ModuleLoader__.load({
             h('thead', null, h('tr', null, ['name', 'desc', 'status', 'version', 'by'].map(k => h('th', { key: k }, t(`sk.col.${k}`))), manage ? h('th', null, t('col.action')) : null)),
             h('tbody', null, (data?.skills ?? []).map(sk => h('tr', { key: sk.id, 'data-testid': `skill-row-${sk.name}` },
               h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, sk.name),
-              h('td', null, sk.description),
+              h('td', null, sk.description, sk.files?.length ? h('span', { className: 'apd-m-off' }, ` · ${sk.files.length} ${t('sk.fileCount')}`) : null),
               h('td', { className: sk.enabled ? '' : 'apd-m-off' }, t(sk.enabled ? 'sk.on' : 'sk.off')),
               h('td', { className: 'apd-u-num' }, `v${sk.version}`),
               h('td', { className: 'apd-m-off' }, sk.updatedBy ?? '—'),
               manage ? h('td', null, h('div', { className: 'apd-u-bar' },
-                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm({ id: sk.id, name: sk.name, description: sk.description, body: sk.body }) }, t('sk.edit')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm({ id: sk.id, name: sk.name, description: sk.description, body: sk.body, files: sk.files ?? [] }) }, t('sk.edit')),
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => act(api('PATCH', `/__aipaddle/api/skills/${sk.id}`, { enabled: !sk.enabled })) }, t(sk.enabled ? 'sk.disable' : 'sk.enable')),
                 h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('sk.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/skills/${sk.id}`)) } }, t('sk.delete')))) : null)))),
           data && data.skills.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('sk.empty')) : null,
@@ -935,6 +949,16 @@ window.__ModuleLoader__.load({
             h('input', { required: true, placeholder: t('sk.name'), 'aria-label': t('sk.name'), value: form.name, disabled: !!form.id, pattern: '[a-z0-9]+(-[a-z0-9]+)*', onChange: e => setForm({ ...form, name: e.target.value }) }),
             h('input', { required: true, placeholder: t('sk.desc'), 'aria-label': t('sk.desc'), value: form.description, onChange: e => setForm({ ...form, description: e.target.value }) }),
             h('textarea', { required: true, placeholder: t('sk.body'), 'aria-label': t('sk.body'), value: form.body, onChange: e => setForm({ ...form, body: e.target.value }) }),
+            h('div', { className: 'apd-sk-files' },
+              h('div', { className: 'apd-u-bar' },
+                h('span', null, t('sk.files')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, marginLeft: 'auto' }, onClick: addFile }, t('sk.addFile'))),
+              h('p', { className: 'apd-m-off', style: { fontSize: 12, margin: 0 } }, t('sk.fileHint')),
+              (form.files ?? []).map((f, i) => h('div', { key: i, className: 'apd-sk-file', 'data-testid': `aipaddle-skill-file-${i}` },
+                h('div', { className: 'apd-u-bar' },
+                  h('input', { placeholder: t('sk.filePath'), 'aria-label': t('sk.filePath'), value: f.path, onChange: e => setFile(i, { path: e.target.value }) }),
+                  h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => removeFile(i) }, t('sk.removeFile'))),
+                h('textarea', { placeholder: t('sk.fileBody'), 'aria-label': t('sk.fileBody'), value: f.content, onChange: e => setFile(i, { content: e.target.value }) })))),
             h('div', { className: 'apd-u-bar' },
               h('button', { type: 'submit', className: 'apd-org-primary' }, t('sk.save')),
               h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('sk.cancel')))) : null)),

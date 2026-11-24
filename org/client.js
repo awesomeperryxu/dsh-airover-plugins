@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
       'tk.ph.title': '任务标题：一句话说清要做什么', 'tk.ph.detail': '说明（可选）：步骤、验收标准',
       'tk.save': '创建任务', 'tk.saveEdit': '保存', 'tk.edit': '编辑', 'tk.delete': '删除',
       'tk.confirmDelete': '确定删除这个任务？',
+      'tk.run': '让数字员工执行', 'tk.run.again': '重新执行', 'tk.run.queued': '已提交执行，跑完这里会显示结果',
+      'tk.run.last': '最近执行', 'tk.run.wait': '结果（跑完自动刷新）', 'tk.run.output': '结果与说明',
+      'tk.run.st.queued': '排队中', 'tk.run.st.running': '执行中', 'tk.run.st.succeeded': '成功', 'tk.run.st.failed': '失败', 'tk.run.st.skipped': '已跳过',
       'act.project.create': '新建项目', 'act.project.update': '修改项目', 'act.project.delete': '删除项目',
       'act.milestone.create': '添加里程碑', 'act.milestone.update': '修改里程碑', 'act.milestone.delete': '删除里程碑',
       pm: '项目',
@@ -303,6 +306,9 @@ window.__ModuleLoader__.load({
       'tk.ph.title': 'Task title: one line on what needs doing', 'tk.ph.detail': 'Details (optional): steps, acceptance criteria',
       'tk.save': 'Create task', 'tk.saveEdit': 'Save', 'tk.edit': 'Edit', 'tk.delete': 'Delete',
       'tk.confirmDelete': 'Delete this task?',
+      'tk.run': 'Run as digital employee', 'tk.run.again': 'Run again', 'tk.run.queued': 'Run submitted; the result shows up here when it finishes',
+      'tk.run.last': 'Last run', 'tk.run.wait': 'Result (refreshes automatically)', 'tk.run.output': 'Result and notes',
+      'tk.run.st.queued': 'Queued', 'tk.run.st.running': 'Running', 'tk.run.st.succeeded': 'Succeeded', 'tk.run.st.failed': 'Failed', 'tk.run.st.skipped': 'Skipped',
       'act.project.create': 'Created project', 'act.project.update': 'Changed project', 'act.project.delete': 'Deleted project',
       'act.milestone.create': 'Added milestone', 'act.milestone.update': 'Changed milestone', 'act.milestone.delete': 'Deleted milestone',
       pm: 'Projects',
@@ -1157,8 +1163,24 @@ window.__ModuleLoader__.load({
       const [msg, setMsg] = React.useState(null)
       const [form, setForm] = React.useState(null)
       const [projects, setProjects] = React.useState([])
+      const [runs, setRuns] = React.useState({})
       const load = React.useCallback(() => api('GET', `/__aipaddle/api/tasks?scope=${scope}`).then(setData).catch(e => setMsg({ kind: 'error', text: `${t('tk.error')}：${e.message}` })), [scope])
       React.useEffect(() => { load() }, [load])
+      // 只看派给数字员工的任务的执行记录：其余任务没有 run，问了也白问
+      const loadRuns = React.useCallback(tasks => {
+        const ids = tasks.filter(x => x.assignee && x.assignee.kind === 'agent').map(x => x.id)
+        Promise.all(ids.map(id => api('GET', `/__aipaddle/api/tasks/${id}/runs`).then(d => [id, d.runs ?? []]).catch(() => [id, []])))
+          .then(pairs => { const m = {}; for (const [id, rs] of pairs) m[id] = rs; setRuns(m) })
+      }, [])
+      React.useEffect(() => { if (data) loadRuns(data.tasks) }, [data, loadRuns])
+      // 有 run 在跑就刷新，停在终态就停表
+      React.useEffect(() => {
+        if (!data) return
+        const active = Object.values(runs).some(rs => rs.some(r => r.status === 'queued' || r.status === 'running'))
+        if (!active) return
+        const timer = setInterval(() => loadRuns(data.tasks), 8000)
+        return () => clearInterval(timer)
+      }, [runs, data, loadRuns])
       React.useEffect(() => { api('GET', '/__aipaddle/api/projects').then(d => setProjects(d.projects ?? [])).catch(() => {}) }, [])
       React.useEffect(() => {
         const onKey = e => { if (e.key === 'Escape') props.onClose() }
@@ -1190,6 +1212,23 @@ window.__ModuleLoader__.load({
         act(form.id ? api('PATCH', `/__aipaddle/api/tasks/${form.id}`, body) : api('POST', '/__aipaddle/api/tasks', body))
       }
       const canEdit = task => me.role === 'Admin' || task.creator.id === me.userId || (task.assignee && task.assignee.kind === 'user' && task.assignee.id === me.userId)
+      const canRun = task => task.assignee && task.assignee.kind === 'agent' && canEdit(task)
+      const runNow = task => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/tasks/${task.id}/run`)
+          .then(() => { setMsg({ kind: 'info', text: t('tk.run.queued') }); return loadRuns(data.tasks) })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const runLine = task => {
+        const rs = runs[task.id]
+        const last = rs && rs[0]
+        if (!last) return null
+        return h('div', { className: 'apd-m-off', style: { marginTop: 4 }, 'data-testid': `task-run-${task.title}` },
+          `${t('tk.run.last')}：${t(`tk.run.st.${last.status}`)}${last.reason ? ` — ${last.reason}` : ''}`,
+          last.output ? h('details', { style: { marginTop: 2 } },
+            h('summary', null, t('tk.run.output')),
+            h('pre', { style: { whiteSpace: 'pre-wrap', margin: '4px 0 0', fontSize: 12 } }, last.output)) : null)
+      }
       const canDelete = task => me.role === 'Admin' || task.creator.id === me.userId
       const assigneeLabel = a => a ? `${a.name}${a.kind === 'agent' ? `（${t('tk.agentTag')}）` : ''}` : t('tk.unassigned')
       const people = data?.assignees ?? []
@@ -1221,7 +1260,8 @@ window.__ModuleLoader__.load({
             h('td', null,
               h('div', { style: { fontWeight: 500 } }, task.title),
               task.project ? h('div', { className: 'apd-m-off', style: { marginTop: 2 } }, `${t('pm.project')}：${task.project.name}`) : null,
-              task.detail ? h('div', { className: 'apd-m-off', style: { whiteSpace: 'pre-wrap', marginTop: 4 } }, task.detail) : null),
+              task.detail ? h('div', { className: 'apd-m-off', style: { whiteSpace: 'pre-wrap', marginTop: 4 } }, task.detail) : null,
+              runLine(task)),
             h('td', { className: task.assignee ? '' : 'apd-m-off' }, assigneeLabel(task.assignee)),
             h('td', { className: task.priority === 'high' ? '' : 'apd-m-off' }, t(`tk.pri.${task.priority}`)),
             h('td', { className: 'apd-m-off' }, task.dueAt ? task.dueAt.slice(0, 10) : '—'),
@@ -1231,6 +1271,10 @@ window.__ModuleLoader__.load({
               onClick: () => { if (task.status !== s) act(api('PATCH', `/__aipaddle/api/tasks/${task.id}`, { status: s })) },
             }, t(`tk.st.${s}`))))),
             h('td', null, h('div', { className: 'apd-u-bar' },
+              canRun(task) ? h('button', {
+                type: 'button', className: 'apd-org-primary', style: { marginTop: 0 }, 'data-testid': `task-run-go-${task.title}`,
+                onClick: () => runNow(task),
+              }, runs[task.id] && runs[task.id].length ? t('tk.run.again') : t('tk.run')) : null,
               canEdit(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(task) }, t('tk.edit')) : null,
               canDelete(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('tk.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/tasks/${task.id}`)) } }, t('tk.delete')) : null)))))),
           data && data.tasks.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('tk.empty')) : null,

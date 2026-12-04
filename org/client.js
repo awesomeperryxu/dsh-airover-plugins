@@ -219,6 +219,24 @@ window.__ModuleLoader__.load({
       'version.confirmHint': '切换后成员下次发消息会自动用新镜像起容器。',
       'version.cancel': '取消',
       'act.platform_version.check': '检查上游版本', 'act.platform_version.build': '构建上游版本候选', 'act.platform_version.switch': '切换上游版本',
+      center: '管理中心',
+      'center.crumb': '组织 / 管理中心',
+      'center.tab.skills': '技能', 'center.tab.members': '成员', 'center.tab.usage': '用量账单', 'center.tab.more': '其他管理',
+      'center.close': '关闭', 'center.newSkill': '新建技能', 'center.manageMembers': '成员管理',
+      'center.searchSkill': '搜索技能名称或说明', 'center.all': '全部', 'center.on': '已发布', 'center.off': '已停用',
+      'center.skillHint': '组织统一发布的技能，启用后对所有成员生效。',
+      'center.kpi.cache': '缓存命中 {n}%', 'center.kpi.perReq': '平均 {n} / 请求',
+      'center.memberReq': '请求', 'center.memberTokens': 'tokens', 'center.memberShare': '占比',
+      'center.moreHint': '沿用原有管理弹窗，改动即时生效。',
+      'center.agents': '数字员工', 'center.agentsHint': '本组织的数字员工与任务',
+      'center.workflows': '工作流', 'center.workflowsHint': '编排与运行记录',
+      'center.mcp': 'MCP · API', 'center.mcpHint': '外部工具与服务接入',
+      'center.kb': '知识库', 'center.kbHint': '共享文档与检索',
+      'center.model': '模型服务', 'center.modelHint': '自有模型端点与参数',
+      'center.audit': '审计日志', 'center.auditHint': '登录、成员与账单记录',
+      'center.notify': '通知', 'center.notifyHint': '告警与邮件投递',
+      'center.wecom': '企微接入', 'center.wecomHint': '扫码登录与通讯录同步',
+      'center.empty': '暂无数据', 'center.loadFail': '加载失败：{msg}',
     }
     const en = {
       panel: 'Organization', title: 'My organization',
@@ -431,6 +449,24 @@ window.__ModuleLoader__.load({
       'version.confirmHint': 'After switching, members get the new image the next time a container starts.',
       'version.cancel': 'Cancel',
       'act.platform_version.check': 'Checked upstream versions', 'act.platform_version.build': 'Built upstream candidate', 'act.platform_version.switch': 'Switched upstream version',
+      center: 'Admin center',
+      'center.crumb': 'Organization / Admin center',
+      'center.tab.skills': 'Skills', 'center.tab.members': 'Members', 'center.tab.usage': 'Usage', 'center.tab.more': 'More',
+      'center.close': 'Close', 'center.newSkill': 'New skill', 'center.manageMembers': 'Manage members',
+      'center.searchSkill': 'Search name or description', 'center.all': 'All', 'center.on': 'Published', 'center.off': 'Disabled',
+      'center.skillHint': 'Skills published by the organization; enabled ones apply to every member.',
+      'center.kpi.cache': '{n}% cached', 'center.kpi.perReq': '{n} avg / request',
+      'center.memberReq': 'Requests', 'center.memberTokens': 'Tokens', 'center.memberShare': 'Share',
+      'center.moreHint': 'These open the existing management dialogs; changes take effect immediately.',
+      'center.agents': 'Digital employees', 'center.agentsHint': 'Digital employees and tasks',
+      'center.workflows': 'Workflows', 'center.workflowsHint': 'Definitions and runs',
+      'center.mcp': 'MCP · API', 'center.mcpHint': 'External tools and services',
+      'center.kb': 'Knowledge base', 'center.kbHint': 'Shared documents and retrieval',
+      'center.model': 'Model service', 'center.modelHint': 'Custom model endpoint and limits',
+      'center.audit': 'Audit log', 'center.auditHint': 'Sign-ins, members and exports',
+      'center.notify': 'Notifications', 'center.notifyHint': 'Alerts and email delivery',
+      'center.wecom': 'WeCom', 'center.wecomHint': 'QR sign-in and directory sync',
+      'center.empty': 'Nothing here yet', 'center.loadFail': 'Failed to load: {msg}',
     }
 
     const STYLES = `
@@ -516,6 +552,56 @@ window.__ModuleLoader__.load({
 .apd-pm-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 @media (max-width: 820px) { .apd-pm-grid { grid-template-columns: 1fr; } }
 .apd-pm-block { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-c { position: fixed; inset: 0; z-index: 900; overflow: auto; background: var(--dsw-alias-bg-base, #fff); color: var(--dsw-alias-label-primary); font-size: 13px; }
+.apd-c-inner { max-width: 1080px; margin: 0 auto; padding: 28px 32px 64px; }
+.apd-c-crumb { margin: 0 0 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-c-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.apd-c-head h1 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: 0.01em; }
+.apd-c-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.apd-c-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
+.apd-c-btn:hover { background: var(--dsw-alias-bg-hover, rgba(127,127,127,.12)); }
+.apd-c-primary { background: var(--dsw-alias-button-primary-fill, #0071df); border-color: transparent; color: #fff; }
+.apd-c-primary:hover { background: var(--dsw-alias-button-primary-hover, #005fb8); }
+.apd-c-seg { display: flex; gap: 4px; border-bottom: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); margin-bottom: 20px; overflow-x: auto; }
+.apd-c-seg button { padding: 8px 14px; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.apd-c-seg button[data-on="1"] { color: var(--dsw-alias-label-primary); border-bottom-color: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-c-sub { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.apd-c-sub h2 { margin: 0; font-size: 15px; font-weight: 500; }
+.apd-c-sub span { font-size: 12px; }
+.apd-c-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.apd-c-bar input[type=search] { flex: 1 1 240px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-c-bar select, .apd-c-bar a { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; text-decoration: none; }
+.apd-c-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.apd-c-chip[data-on="1"] { border-color: var(--dsw-alias-button-primary-fill, #0071df); color: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.apd-sc-card { display: grid; gap: 10px; padding: 16px; border-radius: 14px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); background: var(--dsw-alias-bg-elevated, transparent); }
+.apd-sc-card[data-enabled="0"] { opacity: .62; }
+.apd-sc-top { display: flex; gap: 10px; align-items: center; }
+.apd-sc-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; font-weight: 600; font-size: 13px; color: #fff; background: linear-gradient(135deg, var(--dsw-alias-button-primary-fill, #0071df), #0091ff); }
+.apd-sc-name { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 500; }
+.apd-sc-meta { display: block; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-sc-desc { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.2em; }
+.apd-sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.12)); }
+.apd-c-switch { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.apd-c-switch i { width: 22px; height: 12px; border-radius: 999px; background: var(--dsw-alias-border-primary, rgba(127,127,127,.45)); position: relative; }
+.apd-c-switch i::after { content: ''; position: absolute; top: 1px; left: 1px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.apd-c-switch[data-on="1"] { border-color: var(--dsw-alias-button-primary-fill, #0071df); color: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-c-switch[data-on="1"] i { background: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-c-switch[data-on="1"] i::after { transform: translateX(10px); }
+.apd-c-av { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; font-size: 11px; font-weight: 600; color: #fff; background: var(--apd-accent, #0091ff); }
+.apd-c-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); }
+.apd-c-pill[data-role=Admin] { color: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-c-pill[data-role=AIBP] { color: #b45309; }
+.apd-c-pill[data-role=Auditor] { color: var(--dsw-alias-label-secondary); }
+.apd-c-track { position: relative; height: 6px; border-radius: 999px; background: var(--dsw-alias-border-primary, rgba(127,127,127,.2)); overflow: hidden; }
+.apd-c-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-c-name { display: flex; align-items: center; gap: 8px; }
+.apd-c-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.apd-c-more button { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.apd-c-more button:hover { background: var(--dsw-alias-bg-hover, rgba(127,127,127,.12)); }
+.apd-c-more b { font-weight: 500; font-size: 13.5px; }
+.apd-c-more span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+@media (max-width: 720px) { .apd-c-inner { padding: 18px 16px 48px; } }
 `
 
     function OrgIcon() {
@@ -881,7 +967,8 @@ window.__ModuleLoader__.load({
       const t = props.t
       const [data, setData] = React.useState(null)
       const [msg, setMsg] = React.useState(null)
-      const [form, setForm] = React.useState(null)
+      // seed 由管理中心传入：新建即空表单，编辑即携该技能的现有内容
+      const [form, setForm] = React.useState(props.seed ?? null)
       const fileRef = React.useRef(null)
       const load = React.useCallback(() => api('GET', '/__aipaddle/api/skills').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('sk.error')}：${e.message}` })), [])
       React.useEffect(() => { load() }, [load])
@@ -2223,6 +2310,283 @@ window.__ModuleLoader__.load({
         document.body)
     }
 
+    // ── 管理中心：shell.overlay 里的全屏组织页，结构与 2026-11-24 原型对齐 ──
+    // 开关状态放模块级，侧栏入口和被动的浮层共用同一份。
+    let centerState = { open: false, tab: 'skills' }
+    const centerListeners = new Set()
+    const patchCenter = (patch) => {
+      centerState = { ...centerState, ...patch }
+      for (const l of centerListeners) l()
+    }
+    function useCenterState() {
+      return React.useSyncExternalStore(
+        cb => { centerListeners.add(cb); return () => centerListeners.delete(cb) },
+        () => centerState,
+      )
+    }
+
+    function CenterRolePill(props) {
+      return h('span', { className: 'apd-c-pill', 'data-role': props.role }, props.t(`role.${props.role}`))
+    }
+
+    function CenterSkills(props) {
+      const t = props.t
+      const doc = props.doc
+      const [q, setQ] = React.useState('')
+      const [filter, setFilter] = React.useState('all')
+      const [msg, setMsg] = React.useState(null)
+      const all = doc?.skills ?? []
+      const on = all.filter(s => s.enabled).length
+      const counts = { all: all.length, on, off: all.length - on }
+      const needle = q.trim().toLowerCase()
+      const list = all.filter(s => (filter === 'all' || (filter === 'on') === s.enabled)
+        && (!needle || `${s.name} ${s.description}`.toLowerCase().includes(needle)))
+      const toggle = sk => {
+        setMsg(null)
+        api('PATCH', `/__aipaddle/api/skills/${sk.id}`, { enabled: !sk.enabled })
+          .then(() => props.reload())
+          .catch(e => setMsg(e.message))
+      }
+      const chip = (k, label) => h('button', {
+        key: k, type: 'button', className: 'apd-c-chip', 'data-on': filter === k ? '1' : '0',
+        'data-testid': `center-skill-filter-${k}`, onClick: () => setFilter(k),
+      }, `${label} ${counts[k]}`)
+      return h('div', null,
+        h('div', { className: 'apd-c-sub' },
+          h('h2', null, t('sk.title')),
+          h('span', { className: 'apd-m-off' }, doc && !doc.canManage ? t('sk.readonly') : t('center.skillHint'))),
+        h('div', { className: 'apd-c-bar' },
+          h('input', {
+            type: 'search', value: q, placeholder: t('center.searchSkill'), 'aria-label': t('center.searchSkill'),
+            'data-testid': 'center-skill-search', onChange: e => setQ(e.target.value),
+          }),
+          chip('all', t('center.all')), chip('on', t('center.on')), chip('off', t('center.off'))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, msg) : null,
+        list.length === 0
+          ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('center.empty'))
+          : h('div', { className: 'apd-sc-grid', 'data-testid': 'center-skill-grid' },
+            list.map(sk => h('article', {
+              key: sk.id, className: 'apd-sc-card', 'data-enabled': sk.enabled ? '1' : '0',
+              'data-testid': `center-skill-${sk.name}`,
+            },
+              h('div', { className: 'apd-sc-top' },
+                h('span', { className: 'apd-sc-icon', 'aria-hidden': true }, (sk.name || '?').slice(0, 1).toUpperCase()),
+                h('div', null,
+                  h('b', { className: 'apd-sc-name' }, sk.name),
+                  h('span', { className: 'apd-sc-meta' },
+                    `${sk.updatedBy ?? '—'} · v${sk.version}${sk.files?.length ? ` · ${sk.files.length} ${t('sk.fileCount')}` : ''}`))),
+              h('p', { className: 'apd-sc-desc' }, sk.description || '—'),
+              h('div', { className: 'apd-sc-foot' },
+                doc?.canManage
+                  ? h('button', {
+                    type: 'button', className: 'apd-c-switch', role: 'switch', 'aria-checked': sk.enabled,
+                    'data-on': sk.enabled ? '1' : '0', 'data-testid': `center-skill-toggle-${sk.name}`, onClick: () => toggle(sk),
+                  }, h('i', null), t(sk.enabled ? 'center.on' : 'center.off'))
+                  : h('span', { className: sk.enabled ? '' : 'apd-m-off' }, t(sk.enabled ? 'center.on' : 'center.off')),
+                doc?.canManage
+                  ? h('button', { type: 'button', className: 'apd-c-btn', 'data-testid': `center-skill-edit-${sk.name}`, onClick: () => props.onEdit(sk) }, t('sk.edit'))
+                  : null))))
+      )
+    }
+
+    function CenterUsage(props) {
+      const t = props.t
+      const months = recentMonths()
+      const [month, setMonth] = React.useState(months[0])
+      const [data, setData] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      React.useEffect(() => {
+        setData(null); setErr(null)
+        api('GET', `/__aipaddle/api/org/usage?month=${month}`)
+          .then(setData)
+          .catch(e => setErr(`${t('usage.error')}：${e.message}`))
+      }, [month])
+      const tot = data?.totals
+      const maxTok = Math.max(1, ...(data?.members ?? []).map(m => m.prompt + m.completion))
+      const share = n => Math.round((n / maxTok) * 100)
+      const cachePct = tot && tot.prompt ? Math.round((tot.cached / tot.prompt) * 100) : 0
+      const perReq = tot && tot.calls ? Math.round((tot.prompt + tot.completion) / tot.calls) : 0
+      const tile = (label, v, sub) => h('div', { className: 'apd-u-tile' },
+        h('span', null, label), h('b', null, v), sub ? h('span', null, sub) : null)
+      return h('div', null,
+        h('div', { className: 'apd-c-sub' },
+          h('h2', null, t('usage.title')),
+          h('span', { className: 'apd-m-off' }, data?.scope === 'self' ? t('usage.self') : t('usage.subtitle'))),
+        h('div', { className: 'apd-c-bar' },
+          h('select', { value: month, 'aria-label': t('usage.month'), onChange: e => setMonth(e.target.value) },
+            months.map(m => h('option', { key: m, value: m }, m))),
+          data?.scope === 'org'
+            ? h('a', { className: 'apd-c-btn', href: `/__aipaddle/api/org/usage?month=${month}&format=csv`, download: true, 'data-testid': 'aipaddle-usage-csv' }, t('usage.csv'))
+            : null,
+          props.canManage
+            ? h('button', { type: 'button', className: 'apd-c-btn', 'data-testid': 'aipaddle-prices-button', onClick: props.onPrices }, t('usage.prices'))
+            : null),
+        err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
+        tot ? h('div', { className: 'apd-u-tiles', 'data-testid': 'center-kpis' },
+          tile(t('usage.calls'), tot.calls),
+          tile(t('usage.prompt'), fmtTokens(tot.prompt), t('center.kpi.cache').replace('{n}', cachePct)),
+          tile(t('usage.completion'), fmtTokens(tot.completion), t('center.kpi.perReq').replace('{n}', fmtTokens(perReq))),
+          tile(t('usage.money'), fmtMoney(tot.amount))) : null,
+        data ? h('table', { className: 'apd-m-table', 'data-testid': 'center-usage-table' },
+          h('thead', null, h('tr', null,
+            h('th', null, t('col.name')), h('th', null, t('col.role')),
+            h('th', { className: 'apd-u-num' }, t('center.memberReq')),
+            h('th', { className: 'apd-u-num' }, t('center.memberTokens')),
+            h('th', null, t('center.memberShare')),
+            h('th', { className: 'apd-u-num' }, t('usage.amount')))),
+          h('tbody', null, data.members.map(m => {
+            const tokens = m.prompt + m.completion
+            const pct = share(tokens)
+            return h('tr', { key: m.id, 'data-testid': `usage-row-${m.email}` },
+              h('td', null, h('span', { className: 'apd-c-name' },
+                h('span', { className: 'apd-c-av', 'aria-hidden': true }, (m.name || '?').slice(0, 1)),
+                h('span', null, m.name, h('span', { className: 'apd-m-off', style: { display: 'block', fontSize: 12 } }, m.email)))),
+              h('td', null, props.roles[m.id] ? h(CenterRolePill, { t, role: props.roles[m.id] }) : '—'),
+              h('td', { className: 'apd-u-num' }, m.calls),
+              h('td', { className: 'apd-u-num' }, fmtTokens(tokens)),
+              h('td', null, h('div', { className: 'apd-c-bar', style: { margin: 0, gap: 8 } },
+                h('div', { className: 'apd-c-track', style: { flex: 1 } },
+                  h('div', { className: 'apd-c-fill', style: { width: `${pct}%` } })),
+                h('span', { className: 'apd-u-num', style: { width: 36 } }, `${pct}%`))),
+              h('td', { className: 'apd-u-num', 'data-testid': `usage-amount-${m.email}` }, fmtMoney(m.amount)))
+          }))) : null,
+        data && tot && tot.calls === 0
+          ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty'))
+          : null)
+    }
+
+    function CenterMembers(props) {
+      const t = props.t
+      const d = props.data
+      const fmt = iso => iso ? new Date(iso).toLocaleString() : t('never')
+      return h('div', null,
+        h('div', { className: 'apd-c-sub' },
+          h('h2', null, t('members.title')),
+          h('span', { className: 'apd-m-off' }, d.canWrite ? t('members.subtitle') : t('members.readonly'))),
+        d.canWrite
+          ? h('div', { className: 'apd-c-bar' },
+            h('button', { type: 'button', className: 'apd-c-btn apd-c-primary', 'data-testid': 'center-members-manage', onClick: props.onManage }, t('center.manageMembers')))
+          : null,
+        h('table', { className: 'apd-m-table', 'data-testid': 'center-members-table' },
+          h('thead', null, h('tr', null, ['name', 'email', 'role', 'status', 'lastActive'].map(k => h('th', { key: k }, t(`col.${k}`))))),
+          h('tbody', null, (d.members ?? []).map(m => h('tr', { key: m.id, 'data-testid': `member-row-${m.email}` },
+            h('td', null, h('span', { className: 'apd-c-name' },
+              h('span', { className: 'apd-c-av', 'aria-hidden': true }, (m.name || '?').slice(0, 1)),
+              m.name, m.id === d.me ? t('you') : '')),
+            h('td', { className: 'apd-m-off' }, m.email),
+            h('td', null, h(CenterRolePill, { t, role: m.role })),
+            h('td', { className: m.status === 'active' ? '' : 'apd-m-off' }, t(`status.${m.status}`)),
+            h('td', { className: 'apd-m-off' }, fmt(m.lastActiveAt)))))))
+    }
+
+    function CenterMore(props) {
+      const t = props.t
+      return h('div', null,
+        h('div', { className: 'apd-c-sub' },
+          h('h2', null, t('center.tab.more')),
+          h('span', { className: 'apd-m-off' }, t('center.moreHint'))),
+        h('div', { className: 'apd-c-more' },
+          props.items.map(it => h('button', {
+            key: it.key, type: 'button', 'data-testid': `center-more-${it.key}`, onClick: () => props.go(it.key),
+          }, h('b', null, it.label), h('span', null, it.hint)))))
+    }
+
+    function OrgCenter(props) {
+      const t = props.t
+      const st = useCenterState()
+      const [data, setData] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      const [seed, setSeed] = React.useState(undefined)
+      const [dlg, setDlg] = React.useState(null)
+      const load = React.useCallback(() => {
+        setErr(null)
+        // 成员列表只对管理员/审计员开放；拿不到就隐藏对应分段，不影响其余部分
+        Promise.allSettled([
+          api('GET', '/__aipaddle/api/org/members'),
+          api('GET', '/__aipaddle/api/skills'),
+        ]).then(([m, s2]) => {
+          if (s2.status !== 'fulfilled') { setErr(s2.reason?.message ?? String(s2.reason)); return }
+          setData({ skills: s2.value, members: m.status === 'fulfilled' ? m.value : null })
+        })
+      }, [])
+      React.useEffect(() => { if (st.open) load() }, [st.open, load])
+      React.useEffect(() => {
+        if (!st.open) return
+        // 弹窗打开时 Escape 只关弹窗，不关整个管理中心
+        const onKey = e => { if (e.key === 'Escape' && seed === undefined && dlg === null) patchCenter({ open: false }) }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [st.open, seed, dlg])
+      if (!st.open) return null
+      const skillsDoc = data?.skills
+      const membersDoc = data?.members
+      const skills = skillsDoc?.skills ?? []
+      const role = skillsDoc?.role
+      const tabs = [
+        { key: 'skills', label: `${t('center.tab.skills')} ${skills.length}` },
+        { key: 'usage', label: t('center.tab.usage') },
+        membersDoc ? { key: 'members', label: `${t('center.tab.members')} ${membersDoc.members.length}` } : null,
+        { key: 'more', label: t('center.tab.more') },
+      ].filter(Boolean)
+      const tab = tabs.some(x => x.key === st.tab) ? st.tab : 'skills'
+      const more = [
+        { key: 'agents', label: t('center.agents'), hint: t('center.agentsHint') },
+        { key: 'workflows', label: t('center.workflows'), hint: t('center.workflowsHint') },
+        { key: 'mcp', label: t('center.mcp'), hint: t('center.mcpHint') },
+        { key: 'kb', label: t('center.kb'), hint: t('center.kbHint') },
+        { key: 'model', label: t('center.model'), hint: t('center.modelHint') },
+        role === 'Admin' || role === 'Auditor' ? { key: 'audit', label: t('center.audit'), hint: t('center.auditHint') } : null,
+        role === 'Admin' ? { key: 'notify', label: t('center.notify'), hint: t('center.notifyHint') } : null,
+        role === 'Admin' ? { key: 'wecom', label: t('center.wecom'), hint: t('center.wecomHint') } : null,
+      ].filter(Boolean)
+      const roles = membersDoc ? Object.fromEntries(membersDoc.members.map(m => [m.id, m.role])) : {}
+      return h('div', {
+        className: 'apd-c', role: 'dialog', 'aria-modal': true, 'aria-label': t('center'), 'data-testid': 'aipaddle-center',
+      },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-c-inner' },
+          h('p', { className: 'apd-c-crumb' }, t('center.crumb')),
+          h('div', { className: 'apd-c-head' },
+            h('h1', null, t('center')),
+            h('div', { className: 'apd-c-acts' },
+              membersDoc?.canWrite
+                ? h('button', { type: 'button', className: 'apd-c-btn', 'data-testid': 'center-manage-members', onClick: () => setDlg('members') }, `${t('center.manageMembers')} · ${membersDoc.members.length}`)
+                : null,
+              skillsDoc?.canManage
+                ? h('button', { type: 'button', className: 'apd-c-btn apd-c-primary', 'data-testid': 'center-new-skill', onClick: () => setSeed({ name: '', description: '', body: '', files: [] }) }, t('center.newSkill'))
+                : null,
+              h('button', { type: 'button', className: 'apd-c-btn', 'aria-label': t('center.close'), 'data-testid': 'center-close', onClick: () => patchCenter({ open: false }) }, '✕'))),
+          h('nav', { className: 'apd-c-seg', role: 'tablist' },
+            tabs.map(x => h('button', {
+              key: x.key, type: 'button', role: 'tab', 'aria-selected': tab === x.key, 'data-on': tab === x.key ? '1' : '0',
+              'data-testid': `center-tab-${x.key}`, onClick: () => patchCenter({ tab: x.key }),
+            }, x.label))),
+          err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, t('center.loadFail').replace('{msg}', err)) : null,
+          !data
+            ? h('p', { className: 'apd-m-off' }, t('loading'))
+            : h(React.Fragment, null,
+              tab === 'skills'
+                ? h(CenterSkills, {
+                  t, doc: skillsDoc, reload: load,
+                  onEdit: sk => setSeed({ id: sk.id, name: sk.name, description: sk.description, body: sk.body, files: sk.files ?? [] }),
+                })
+                : null,
+              tab === 'usage' ? h(CenterUsage, { t, roles, canManage: Boolean(skillsDoc?.canManage), onPrices: () => setDlg('prices') }) : null,
+              tab === 'members' && membersDoc ? h(CenterMembers, { t, data: membersDoc, onManage: () => setDlg('members') }) : null,
+              tab === 'more' ? h(CenterMore, { t, items: more, go: setDlg }) : null)),
+        seed !== undefined ? h(SkillsDialog, { t, seed, onClose: () => { setSeed(undefined); load() } }) : null,
+        dlg === 'members' ? h(MembersDialog, { t, onClose: () => { setDlg(null); load() } }) : null,
+        dlg === 'prices' ? h(PricesDialog, { t, role, onClose: () => setDlg(null) }) : null,
+        dlg === 'agents' ? h(AgentsDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'workflows' ? h(WorkflowDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'mcp' ? h(McpDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'kb' ? h(KbDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'model' ? h(ModelDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'audit' ? h(AuditDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'notify' ? h(NotifyDialog, { t, onClose: () => setDlg(null) }) : null,
+        dlg === 'wecom' ? h(WecomDialog, { t, onClose: () => setDlg(null) }) : null)
+    }
+
     function OrgAction(props) {
       const t = props.t
       const state = useIdentity()
@@ -2260,6 +2624,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'apd-org-k' }, t('role')), h('span', { className: 'apd-org-v' }, t(`role.${state.me.role}`)),
             h(MyUsage, { t })),
           h('div', { className: 'apd-org-actions' },
+            h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-center-open', onClick: () => { patchCenter({ open: true }); setOpen(false) } }, t('center')),
             state.me.role === 'Admin' || state.me.role === 'Auditor'
               ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-manage-members', onClick: () => { setManaging(true); setOpen(false) } }, t('manage'))
               : null,
@@ -2327,6 +2692,10 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: PANEL_ID, locale: NS, inject: () => ({ t }),
         }, OrgAction))
+        // 全屏页放 shell.overlay（list 槽，可叠加、默认不吃点击），关闭时渲染 null
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay', id: 'aipaddle-org-center', order: 50, locale: NS, inject: () => ({ t }),
+        }, OrgCenter))
       },
     }
   },

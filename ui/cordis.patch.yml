@@ -1,0 +1,3 @@
+- insert:
+    - id: aipaddle-ui
+      name: '@aipaddle-dsh/ui'

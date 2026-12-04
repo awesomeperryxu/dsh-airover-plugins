@@ -112,10 +112,10 @@ html body[data-ds-dark-theme] {
         }, 'aipaddle-ui: theme tokens')
 
         ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({
-          name: 'sidebar.brand.mark', id: 'aipaddle-ui-brand-mark', locale: NS, inject: () => ({ t }),
+          name: 'sidebar.brand.mark', id: 'aipaddle-ui-brand-mark', locale: NS, inject: () => ({ t }), priority: -1,
         }, ZapBrand))
         ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({
-          name: 'sidebar.brand.name', id: 'aipaddle-ui-brand-name', locale: NS, inject: () => ({ t }),
+          name: 'sidebar.brand.name', id: 'aipaddle-ui-brand-name', locale: NS, inject: () => ({ t }), priority: -1,
         }, BrandName))
 
         // 收纳栏按钮都指向当前在屏会话：没有会话时右栏本身也不存在，点击直接忽略。

@@ -1,0 +1,14 @@
+{
+  "name": "@aipaddle-dsh/wecom-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIPaddle-DSH 企微机器人桥：把网关归一化的外部消息送进成员自己的会话",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  }
+}

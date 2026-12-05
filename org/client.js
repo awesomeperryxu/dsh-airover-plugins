@@ -221,6 +221,7 @@ window.__ModuleLoader__.load({
       'act.platform_version.check': '检查上游版本', 'act.platform_version.build': '构建上游版本候选', 'act.platform_version.switch': '切换上游版本',
       center: '管理中心',
       'center.crumb': '组织 / 管理中心',
+      'subpage.error': '这个子页加载失败，请关闭后重试；其他管理功能不受影响。',
       'center.tab.skills': '技能', 'center.tab.members': '成员', 'center.tab.usage': '用量账单', 'center.tab.more': '其他管理',
       'center.close': '关闭', 'center.newSkill': '新建技能', 'center.manageMembers': '成员管理',
       'center.searchSkill': '搜索技能名称或说明', 'center.all': '全部', 'center.on': '已发布', 'center.off': '已停用',
@@ -451,6 +452,7 @@ window.__ModuleLoader__.load({
       'act.platform_version.check': 'Checked upstream versions', 'act.platform_version.build': 'Built upstream candidate', 'act.platform_version.switch': 'Switched upstream version',
       center: 'Admin center',
       'center.crumb': 'Organization / Admin center',
+      'subpage.error': 'This subpage failed to load. Close it and try again; other admin features are unaffected.',
       'center.tab.skills': 'Skills', 'center.tab.members': 'Members', 'center.tab.usage': 'Usage', 'center.tab.more': 'More',
       'center.close': 'Close', 'center.newSkill': 'New skill', 'center.manageMembers': 'Manage members',
       'center.searchSkill': 'Search name or description', 'center.all': 'All', 'center.on': 'Published', 'center.off': 'Disabled',
@@ -488,8 +490,8 @@ window.__ModuleLoader__.load({
 .apd-org-primary { padding: 5px 12px; border-radius: 8px; border: 0; background: var(--dsw-alias-button-primary-fill, #0071df); color: #fff; font: inherit; cursor: pointer; }
 .apd-m-mask { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
 .apd-m-dialog { width: min(920px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 28px; border-radius: 16px; background: var(--dsw-alias-bg-base, #fff); color: var(--dsw-alias-label-primary); border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); box-shadow: 0 24px 64px rgba(0,0,0,.3); font-size: 13px; }
-.apd-s-dialog { display: flex; flex-direction: column; overflow: hidden; }
-.apd-s-body { overflow: auto; min-height: 120px; }
+.apd-s-dialog { display: flex; flex-direction: column; overflow: hidden; max-height: 86vh; }
+.apd-s-body { overflow: auto; min-height: 120px; overflow-wrap: anywhere; }
 .apd-m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .apd-m-head h2 { margin: 0; font-size: 18px; font-weight: 500; }
 .apd-m-head p { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); }
@@ -604,6 +606,10 @@ window.__ModuleLoader__.load({
 .apd-c-more b { font-weight: 500; font-size: 13.5px; }
 .apd-c-more span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 @media (max-width: 720px) { .apd-c-inner { padding: 18px 16px 48px; } }
+@media (max-width: 720px) {
+  .apd-s-dialog { max-height: 92vh; }
+  .apd-s-body table { display: block; overflow-x: auto; white-space: nowrap; }
+}
 `
 
 
@@ -2346,12 +2352,65 @@ window.__ModuleLoader__.load({
 
     // ── 管理中心：shell.overlay 里的全屏组织页，结构与 2026-11-24 原型对齐 ──
     // 开关状态放模块级，侧栏入口和被动的浮层共用同一份。
-    let centerState = { open: false, tab: 'skills' }
+    // 深链接：?aipaddle-center=<tab>&aipaddle-dialog=<dlg>，刷新或粘贴链接后回到原位置。
+    const LINK_CENTER = 'aipaddle-center'
+    const LINK_DIALOG = 'aipaddle-dialog'
+
+    function parseCenterLink(search) {
+      let q
+      try { q = new URLSearchParams(search ?? '') } catch { return null }
+      if (!q.has(LINK_CENTER)) return null
+      return { open: true, tab: q.get(LINK_CENTER) || 'skills', dlg: q.get(LINK_DIALOG) || null }
+    }
+
+    function centerLink(pathname, search, hash, state) {
+      const q = new URLSearchParams(search ?? '')
+      if (state.open) q.set(LINK_CENTER, state.tab || 'skills')
+      else q.delete(LINK_CENTER)
+      if (state.open && state.dlg) q.set(LINK_DIALOG, state.dlg)
+      else q.delete(LINK_DIALOG)
+      const s = q.toString()
+      return `${pathname || '/'}${s ? `?${s}` : ''}${hash ?? ''}`
+    }
+
+    // 子页与旧入口同 id 时以子页替换，避免「更多」里出现两份同名菜单。
+    function mergeMoreItems(legacy, subs) {
+      const out = legacy.slice()
+      for (const x of subs) {
+        const item = { key: `sub:${x.id}`, label: x.label, hint: x.hint }
+        const at = out.findIndex(it => it.key === item.key || it.key === x.id)
+        if (at >= 0) out[at] = item
+        else out.push(item)
+      }
+      return out
+    }
+
+    // 子页入口先按角色过滤，再按可选 available() 判定服务是否可用，避免死链接。
+    function visibleSubpages(subs, role) {
+      return (subs ?? []).filter(x => x && typeof x.id === 'string'
+        && (!x.roles || (role != null && x.roles.includes(role)))
+        && (typeof x.available !== 'function' || x.available() !== false))
+    }
+
+    const initialCenterLink = (() => {
+      try { return typeof window !== 'undefined' && window.location ? parseCenterLink(window.location.search) : null } catch { return null }
+    })()
+
+    let centerState = { open: false, tab: 'skills', dlg: null, ...(initialCenterLink ?? {}) }
     const centerListeners = new Set()
+    const syncCenterLink = () => {
+      try {
+        if (typeof window === 'undefined' || !window.location || !window.history) return
+        const url = centerLink(window.location.pathname, window.location.search, window.location.hash, centerState)
+        window.history.replaceState(window.history.state, '', url)
+      } catch { /* 嵌入/沙箱环境不允许改 URL 时只保留页面内状态 */ }
+    }
     const patchCenter = (patch) => {
       centerState = { ...centerState, ...patch }
+      syncCenterLink()
       for (const l of centerListeners) l()
     }
+    const closeCenter = () => patchCenter({ open: false, dlg: null })
     function useCenterState() {
       return React.useSyncExternalStore(
         cb => { centerListeners.add(cb); return () => centerListeners.delete(cb) },
@@ -2526,21 +2585,49 @@ window.__ModuleLoader__.load({
     }
 
 
+    // 子页渲染兜底：插件抛错时只坏这一页，不把整个管理中心白屏（也不留死链接）。
+    class SubpageBoundary extends React.Component {
+      constructor(props) { super(props); this.state = { error: null } }
+      static getDerivedStateFromError(error) { return { error } }
+      componentDidCatch(error) { console.error('[aipaddle] 子页渲染失败', error) }
+      render() {
+        if (this.state.error) return h('p', { role: 'alert', 'data-testid': 'aipaddle-subpage-error' }, this.props.fallback)
+        return this.props.children
+      }
+    }
+
     function SubpageDialog(props) {
       const { entry, t, onClose } = props
+      const boxRef = React.useRef(null)
       React.useEffect(() => {
-        const onKey = e => { if (e.key === 'Escape') onClose() }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
+        const prev = document.activeElement
+        const focusables = () => Array.from(boxRef.current?.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])') ?? []).filter(el => !el.disabled)
+        const first = focusables()[0]
+        if (first) first.focus()
+        const onKey = e => {
+          // 捕获阶段拦截：Escape 只关子页，TAB 在弹窗内循环
+          if (e.key === 'Escape') { e.stopPropagation(); onClose(); return }
+          if (e.key !== 'Tab') return
+          const list = focusables()
+          if (list.length === 0) return
+          const head = list[0], tail = list[list.length - 1]
+          if (e.shiftKey && document.activeElement === head) { e.preventDefault(); tail.focus() }
+          else if (!e.shiftKey && document.activeElement === tail) { e.preventDefault(); head.focus() }
+        }
+        window.addEventListener('keydown', onKey, true)
+        return () => {
+          window.removeEventListener('keydown', onKey, true)
+          try { if (prev && typeof prev.focus === 'function') prev.focus() } catch { /* 原焦点已移除 */ }
+        }
       }, [onClose])
       const label = typeof entry.label === 'function' ? entry.label() : entry.label
       return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) onClose() } },
         h('style', null, STYLES),
-        h('div', { className: 'apd-m-dialog apd-s-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': label, 'data-testid': `aipaddle-subpage-${entry.id}` },
+        h('div', { ref: boxRef, className: 'apd-m-dialog apd-s-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': label, 'data-testid': `aipaddle-subpage-${entry.id}` },
           h('div', { className: 'apd-m-head' },
             h('div', null, h('h2', null, label)),
             h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: onClose }, t('close'))),
-          h('div', { className: 'apd-s-body' }, entry.render({ onClose })))),
+          h('div', { className: 'apd-s-body' }, h(SubpageBoundary, { fallback: t('subpage.error') }, entry.render({ onClose }))))),
         document.body)
     }
 
@@ -2551,7 +2638,8 @@ window.__ModuleLoader__.load({
       const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [seed, setSeed] = React.useState(undefined)
-      const [dlg, setDlg] = React.useState(null)
+      const dlg = st.dlg ?? null
+      const setDlg = v => patchCenter({ dlg: v })
       const load = React.useCallback(() => {
         setErr(null)
         // 成员列表只对管理员/审计员开放；拿不到就隐藏对应分段，不影响其余部分
@@ -2567,7 +2655,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (!st.open) return
         // 弹窗打开时 Escape 只关弹窗，不关整个管理中心
-        const onKey = e => { if (e.key === 'Escape' && seed === undefined && dlg === null) patchCenter({ open: false }) }
+        const onKey = e => { if (e.key === 'Escape' && seed === undefined && dlg === null) closeCenter() }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [st.open, seed, dlg])
@@ -2576,7 +2664,7 @@ window.__ModuleLoader__.load({
       const membersDoc = data?.members
       const skills = skillsDoc?.skills ?? []
       const role = skillsDoc?.role
-      const subs = subpages.filter(x => !x.roles || x.roles.includes(role))
+      const subs = visibleSubpages(subpages, role)
       const subEntry = typeof dlg === 'string' && dlg.startsWith('sub:') ? subs.find(x => x.id === dlg.slice(4)) : null
       const tabs = [
         { key: 'skills', label: `${t('center.tab.skills')} ${skills.length}` },
@@ -2585,7 +2673,7 @@ window.__ModuleLoader__.load({
         { key: 'more', label: t('center.tab.more') },
       ].filter(Boolean)
       const tab = tabs.some(x => x.key === st.tab) ? st.tab : 'skills'
-      const more = [
+      const more = mergeMoreItems([
         { key: 'agents', label: t('center.agents'), hint: t('center.agentsHint') },
         { key: 'workflows', label: t('center.workflows'), hint: t('center.workflowsHint') },
         { key: 'mcp', label: t('center.mcp'), hint: t('center.mcpHint') },
@@ -2594,12 +2682,11 @@ window.__ModuleLoader__.load({
         role === 'Admin' || role === 'Auditor' ? { key: 'audit', label: t('center.audit'), hint: t('center.auditHint') } : null,
         role === 'Admin' ? { key: 'notify', label: t('center.notify'), hint: t('center.notifyHint') } : null,
         role === 'Admin' ? { key: 'wecom', label: t('center.wecom'), hint: t('center.wecomHint') } : null,
-        ...subs.map(x => ({
-          key: `sub:${x.id}`,
-          label: typeof x.label === 'function' ? x.label() : x.label,
-          hint: typeof x.hint === 'function' ? x.hint() : (x.hint ?? ''),
-        })),
-      ].filter(Boolean)
+      ].filter(Boolean), subs.map(x => ({
+        id: x.id,
+        label: typeof x.label === 'function' ? x.label() : x.label,
+        hint: typeof x.hint === 'function' ? x.hint() : (x.hint ?? ''),
+      })))
       const roles = membersDoc ? Object.fromEntries(membersDoc.members.map(m => [m.id, m.role])) : {}
       return h('div', {
         className: 'apd-c', role: 'dialog', 'aria-modal': true, 'aria-label': t('center'), 'data-testid': 'aipaddle-center',
@@ -2616,7 +2703,7 @@ window.__ModuleLoader__.load({
               skillsDoc?.canManage
                 ? h('button', { type: 'button', className: 'apd-c-btn apd-c-primary', 'data-testid': 'center-new-skill', onClick: () => setSeed({ name: '', description: '', body: '', files: [] }) }, t('center.newSkill'))
                 : null,
-              h('button', { type: 'button', className: 'apd-c-btn', 'aria-label': t('center.close'), 'data-testid': 'center-close', onClick: () => patchCenter({ open: false }) }, '✕'))),
+              h('button', { type: 'button', className: 'apd-c-btn', 'aria-label': t('center.close'), 'data-testid': 'center-close', onClick: closeCenter }, '✕'))),
           h('nav', { className: 'apd-c-seg', role: 'tablist' },
             tabs.map(x => h('button', {
               key: x.key, type: 'button', role: 'tab', 'aria-selected': tab === x.key, 'data-on': tab === x.key ? '1' : '0',
@@ -2742,6 +2829,8 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale'],
+      // 纯导航逻辑导出给 node --test；浏览器侧只用 apply。
+      __internals: { parseCenterLink, centerLink, mergeMoreItems, visibleSubpages, createSubpageRegistry },
       apply(ctx) {
         const subpages = createSubpageRegistry()
         const org = { me: readMe, subpages }

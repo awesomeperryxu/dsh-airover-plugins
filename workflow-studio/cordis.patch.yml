@@ -1,0 +1,3 @@
+- insert:
+    - id: aipaddle-workflow-studio
+      name: '@aipaddle-dsh/workflow-studio'

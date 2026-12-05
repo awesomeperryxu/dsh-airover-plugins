@@ -1,0 +1,387 @@
+// 权限治理子页：部门树、成员部门归属、项目/知识文档授权。
+// 判据只有网关 authz.ts 的 resource_visible；本文件只做展示与提交，不新增第二套权限逻辑。
+window.__ModuleLoader__.load({
+  id: '@aipaddle-dsh/governance',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const NS = 'aipaddle-governance'
+    // 与网关 CAN_READ 一致：User 看不到治理入口；隐藏只是体验，真正的边界在网关。
+    const READ_ROLES = ['Admin', 'AIBP', 'Auditor']
+    const TYPES = ['project', 'kb_document']
+
+    const zh = {
+      'title': '权限治理',
+      'subtitle': '部门树、成员部门归属与对象授权',
+      'tab.dept': '部门',
+      'tab.members': '成员部门',
+      'tab.grants': '对象授权',
+      'loading': '加载中…',
+      'load.error': '加载失败',
+      'saving': '保存中…',
+      'saved': '已保存',
+      'refresh': '刷新',
+      'empty': '暂无数据',
+      'readonly': '当前角色只读；修改需要管理员。',
+      'dept.name': '部门名称',
+      'dept.parent': '上级部门',
+      'dept.root': '（作为顶级部门）',
+      'dept.add': '新建部门',
+      'dept.members': '人',
+      'dept.frozen': '已停用',
+      'dept.rename': '改名/移动',
+      'dept.save': '保存',
+      'dept.cancel': '取消',
+      'dept.freeze': '停用',
+      'dept.activate': '启用',
+      'dept.hint': '停用不删除成员与授权；授权按部门子树生效。',
+      'member.hint': '成员归属部门后，才能看到授权给本部门或上级部门的对象。',
+      'member.unassigned': '未分配',
+      'member.total': '名成员',
+      'grant.type': '对象类型',
+      'grant.type.project': '项目',
+      'grant.type.kb_document': '知识文档',
+      'grant.object': '对象',
+      'grant.pick': '请选择对象',
+      'grant.byId': '或按编号打开',
+      'grant.open': '打开',
+      'grant.visible': '可见部门',
+      'grant.all': '全组织可见',
+      'grant.allHint': '不选任何部门表示全组织可见，这是显式动作。',
+      'grant.none': '当前没有任何部门授权。',
+      'grant.save': '保存授权',
+      'grant.self': '创建者/负责人始终可见，不受此处收窄影响。',
+      'grant.summary': '当前可见范围',
+      'error.required': '请填写必填项',
+    }
+
+    const en = {
+      'title': 'Access control',
+      'subtitle': 'Department tree, member departments, and object grants',
+      'tab.dept': 'Departments',
+      'tab.members': 'Members',
+      'tab.grants': 'Object grants',
+      'loading': 'Loading…',
+      'load.error': 'Failed to load',
+      'saving': 'Saving…',
+      'saved': 'Saved',
+      'refresh': 'Refresh',
+      'empty': 'Nothing here yet',
+      'readonly': 'Read-only for your role; changes require an administrator.',
+      'dept.name': 'Department name',
+      'dept.parent': 'Parent department',
+      'dept.root': '(top level)',
+      'dept.add': 'New department',
+      'dept.members': 'members',
+      'dept.frozen': 'Frozen',
+      'dept.rename': 'Rename / move',
+      'dept.save': 'Save',
+      'dept.cancel': 'Cancel',
+      'dept.freeze': 'Freeze',
+      'dept.activate': 'Activate',
+      'dept.hint': 'Freezing keeps members and grants; grants apply to the department subtree.',
+      'member.hint': 'A member needs a department to see objects granted to it or its ancestors.',
+      'member.unassigned': 'Unassigned',
+      'member.total': 'members',
+      'grant.type': 'Object type',
+      'grant.type.project': 'Project',
+      'grant.type.kb_document': 'Knowledge document',
+      'grant.object': 'Object',
+      'grant.pick': 'Pick an object',
+      'grant.byId': 'Or open by id',
+      'grant.open': 'Open',
+      'grant.visible': 'Visible to departments',
+      'grant.all': 'Whole organization',
+      'grant.allHint': 'No department selected means the whole organization sees it; this is an explicit action.',
+      'grant.none': 'No department currently has a grant.',
+      'grant.save': 'Save grants',
+      'grant.self': 'Creators and owners always keep access; grants do not narrow them.',
+      'grant.summary': 'Current visibility',
+      'error.required': 'Please fill the required field',
+    }
+
+    async function api(method, path, body) {
+      const r = await fetch(path, {
+        method, cache: 'no-store',
+        headers: body ? { 'content-type': 'application/json', 'x-aipaddle-csrf': '1' } : { 'x-aipaddle-csrf': '1' },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(data.error || String(r.status))
+      return data
+    }
+
+    // 部门行来自网关扁平列表，这里只做树形展开；父级缺失的行兜底为根，不丢节点。
+    function buildDeptTree(rows) {
+      const byId = new Map((rows ?? []).map(r => [r.id, { ...r, children: [] }]))
+      const roots = []
+      for (const node of byId.values()) {
+        const parent = node.parentId ? byId.get(node.parentId) : null
+        if (parent) parent.children.push(node)
+        else roots.push(node)
+      }
+      const sort = list => {
+        list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || String(a.name).localeCompare(String(b.name), 'zh'))
+        for (const x of list) sort(x.children)
+      }
+      sort(roots)
+      return roots
+    }
+
+    function subtreeIds(rootId, rows) {
+      const kids = new Map()
+      for (const r of rows ?? []) {
+        const p = r.parentId ?? null
+        if (!kids.has(p)) kids.set(p, [])
+        kids.get(p).push(r.id)
+      }
+      const out = []
+      const walk = id => { out.push(id); for (const k of kids.get(id) ?? []) walk(k) }
+      walk(rootId)
+      return out
+    }
+
+    function deptPath(id, byId) {
+      const names = []
+      let cur = byId.get(id)
+      const seen = new Set()
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id)
+        names.unshift(cur.name)
+        cur = cur.parentId ? byId.get(cur.parentId) : null
+      }
+      return names.join(' / ')
+    }
+
+    const CSS = `
+    .gv-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .gv-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .gv-tab { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+    .gv-tab[data-on="1"] { background: var(--dsw-alias-button-primary-fill, #0071df); border-color: transparent; color: #fff; }
+    .gv-msg { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .gv-msg[data-kind="error"] { color: #d33; }
+    .gv-hint { font-size: 12px; color: var(--dsw-alias-label-secondary); margin: 6px 0 12px; }
+    .gv-in { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.3)); background: transparent; color: inherit; font: inherit; font-size: 13px; }
+    .gv-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.3)); background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+    .gv-btn[data-primary="1"] { background: var(--dsw-alias-button-primary-fill, #0071df); border-color: transparent; color: #fff; }
+    .gv-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .gv-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.12)); }
+    .gv-row:last-child { border-bottom: 0; }
+    .gv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gv-sub { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+    .gv-edit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 0 12px; }
+    .gv-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 12px; margin: 10px 0; }
+    .gv-checks label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+    .gv-sum { font-size: 12.5px; color: var(--dsw-alias-label-secondary); }
+    `
+
+    function Msg(props) {
+      const m = props.msg
+      if (!m) return null
+      return h('span', { className: 'gv-msg', 'data-kind': m.kind, role: m.kind === 'error' ? 'alert' : 'status' }, m.text)
+    }
+
+    function DeptPanel(props) {
+      const { t, data, reload } = props
+      const byId = React.useMemo(() => new Map(data.departments.map(d => [d.id, d])), [data])
+      const tree = React.useMemo(() => buildDeptTree(data.departments), [data])
+      const [form, setForm] = React.useState({ name: '', parentId: '' })
+      const [edit, setEdit] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const run = (fn, okText) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        return fn()
+          .then(() => { setMsg({ kind: 'ok', text: okText ?? t('saved') }); reload() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const canManage = data.canManage
+      const add = () => {
+        if (!form.name.trim()) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        run(() => api('POST', '/__aipaddle/api/org/departments', { name: form.name.trim(), parentId: form.parentId || null }))
+          .then(() => setForm({ name: '', parentId: '' }))
+      }
+      const saveEdit = () => {
+        if (!edit.name.trim()) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        run(() => api('PATCH', `/__aipaddle/api/org/departments/${edit.id}`, { name: edit.name.trim(), parentId: edit.parentId || null }))
+          .then(() => setEdit(null))
+      }
+      const toggle = (d) => run(() => api('PATCH', `/__aipaddle/api/org/departments/${d.id}`, { status: d.status === 'active' ? 'frozen' : 'active' }))
+      const options = data.departments.filter(d => !edit || !subtreeIds(edit.id, data.departments).includes(d.id))
+      const render = (node, depth) => h(React.Fragment, { key: node.id },
+        h('div', { className: 'gv-row', 'data-testid': `dept-row-${node.id}` },
+          h('span', { className: 'gv-name', style: { paddingLeft: depth * 18 } }, node.name,
+            node.status !== 'active' ? h('span', { className: 'gv-sub' }, ` · ${t('dept.frozen')}`) : null),
+          h('span', { className: 'gv-sub' }, `${node.members} ${t('dept.members')}`),
+          canManage ? h(React.Fragment, null,
+            h('button', { type: 'button', className: 'gv-btn', onClick: () => setEdit({ id: node.id, name: node.name, parentId: node.parentId ?? '' }) }, t('dept.rename')),
+            h('button', { type: 'button', className: 'gv-btn', onClick: () => toggle(node) }, node.status === 'active' ? t('dept.freeze') : t('dept.activate'))) : null),
+        edit && edit.id === node.id ? h('div', { className: 'gv-edit' },
+          h('input', { className: 'gv-in', value: edit.name, 'aria-label': t('dept.name'), onChange: e => setEdit({ ...edit, name: e.target.value }) }),
+          h('select', { className: 'gv-in', value: edit.parentId, 'aria-label': t('dept.parent'), onChange: e => setEdit({ ...edit, parentId: e.target.value }) },
+            h('option', { value: '' }, t('dept.root')),
+            options.map(d => h('option', { key: d.id, value: d.id }, deptPath(d.id, byId)))),
+          h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', onClick: saveEdit }, t('dept.save')),
+          h('button', { type: 'button', className: 'gv-btn', onClick: () => setEdit(null) }, t('dept.cancel'))) : null,
+        node.children.map(c => render(c, depth + 1)))
+
+      return h('div', null,
+        !canManage ? h('p', { className: 'gv-hint' }, t('readonly')) : null,
+        h('p', { className: 'gv-hint' }, t('dept.hint')),
+        tree.length === 0 ? h('p', { className: 'gv-hint' }, t('empty')) : tree.map(n => render(n, 0)),
+        canManage ? h('div', { className: 'gv-edit' },
+          h('input', { className: 'gv-in', placeholder: t('dept.name'), 'aria-label': t('dept.name'), value: form.name, onChange: e => setForm({ ...form, name: e.target.value }) }),
+          h('select', { className: 'gv-in', 'aria-label': t('dept.parent'), value: form.parentId, onChange: e => setForm({ ...form, parentId: e.target.value }) },
+            h('option', { value: '' }, t('dept.root')),
+            data.departments.map(d => h('option', { key: d.id, value: d.id }, deptPath(d.id, byId)))),
+          h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', onClick: add }, t('dept.add'))) : null,
+        h('div', null, h(Msg, { msg })))
+    }
+
+    function MembersPanel(props) {
+      const { t, data, reload } = props
+      const byId = React.useMemo(() => new Map(data.departments.map(d => [d.id, d])), [data])
+      const [msg, setMsg] = React.useState(null)
+      const canManage = data.canManage
+      const set = (m, departmentId) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('PUT', `/__aipaddle/api/org/members/${m.id}/department`, { departmentId: departmentId || null })
+          .then(() => { setMsg({ kind: 'ok', text: t('saved') }); reload() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      return h('div', null,
+        !canManage ? h('p', { className: 'gv-hint' }, t('readonly')) : null,
+        h('p', { className: 'gv-hint' }, t('member.hint')),
+        h('p', { className: 'gv-sub' }, `${data.members.length} ${t('member.total')}`),
+        data.members.length === 0 ? h('p', { className: 'gv-hint' }, t('empty')) : data.members.map(m => h('div', { className: 'gv-row', key: m.id, 'data-testid': `member-row-${m.id}` },
+          h('span', { className: 'gv-name' }, m.name),
+          canManage
+            ? h('select', { className: 'gv-in', 'aria-label': m.name, value: m.departmentId ?? '', onChange: e => set(m, e.target.value) },
+              h('option', { value: '' }, t('member.unassigned')),
+              data.departments.map(d => h('option', { key: d.id, value: d.id }, deptPath(d.id, byId))))
+            : h('span', { className: 'gv-sub' }, m.departmentId ? deptPath(m.departmentId, byId) : t('member.unassigned')))),
+        h('div', null, h(Msg, { msg })))
+    }
+
+    function GrantsPanel(props) {
+      const { t, data, reload } = props
+      const byId = React.useMemo(() => new Map(data.departments.map(d => [d.id, d])), [data])
+      const [type, setType] = React.useState('project')
+      const [objects, setObjects] = React.useState(null)
+      const [objectId, setObjectId] = React.useState('')
+      const [byIdInput, setByIdInput] = React.useState('')
+      const [grant, setGrant] = React.useState(null)
+      const [picked, setPicked] = React.useState([])
+      const [msg, setMsg] = React.useState(null)
+      const canManage = data.canManage
+
+      React.useEffect(() => {
+        let live = true
+        setObjects(null)
+        const path = type === 'project' ? '/__aipaddle/api/projects' : '/__aipaddle/api/kb/documents'
+        api('GET', path)
+          .then(d => {
+            if (!live) return
+            const rows = type === 'project' ? d.projects ?? [] : d.documents ?? []
+            setObjects(rows.map(x => ({ id: x.id, label: type === 'project' ? x.name : x.title })))
+          })
+          .catch(e => { if (live) { setObjects([]); setMsg({ kind: 'error', text: e.message }) } })
+        return () => { live = false }
+      }, [type])
+
+      const open = (id) => {
+        if (!id) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        setMsg({ kind: 'info', text: t('loading') })
+        api('GET', `/__aipaddle/api/org/grants/${type}/${id}`)
+          .then(g => { setGrant(g); setPicked(g.departmentIds ?? []); setObjectId(id); setMsg(null) })
+          .catch(e => { setGrant(null); setMsg({ kind: 'error', text: e.message }) })
+      }
+
+      const toggle = (id) => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id])
+
+      const save = () => {
+        if (!grant) return
+        setMsg({ kind: 'info', text: t('saving') })
+        api('PUT', `/__aipaddle/api/org/grants/${type}/${grant.resourceId}`, { departmentIds: picked })
+          .then(g => { setGrant({ ...grant, departmentIds: g.departmentIds }); setPicked(g.departmentIds); setMsg({ kind: 'ok', text: t('saved') }); reload() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+
+      const summary = picked.length === 0 ? t('grant.all') : picked.map(id => deptPath(id, byId) || id).join('、')
+
+      return h('div', null,
+        !canManage ? h('p', { className: 'gv-hint' }, t('readonly')) : null,
+        h('div', { className: 'gv-edit' },
+          h('select', { className: 'gv-in', 'aria-label': t('grant.type'), value: type, onChange: e => { setType(e.target.value); setGrant(null); setObjectId('') } },
+            TYPES.map(x => h('option', { key: x, value: x }, t(`grant.type.${x}`)))),
+          h('select', { className: 'gv-in', 'aria-label': t('grant.object'), value: objectId, onChange: e => open(e.target.value) },
+            h('option', { value: '' }, objects === null ? t('loading') : t('grant.pick')),
+            (objects ?? []).map(o => h('option', { key: o.id, value: o.id }, o.label)))),
+        h('div', { className: 'gv-edit' },
+          h('input', { className: 'gv-in', placeholder: t('grant.byId'), 'aria-label': t('grant.byId'), value: byIdInput, onChange: e => setByIdInput(e.target.value) }),
+          h('button', { type: 'button', className: 'gv-btn', onClick: () => open(byIdInput.trim()) }, t('grant.open'))),
+        grant ? h('div', null,
+          h('p', { className: 'gv-hint' }, t('grant.allHint')),
+          h('p', { className: 'gv-sum' }, `${t('grant.summary')}：${summary}`),
+          h('div', { className: 'gv-checks' },
+            data.departments.map(d => h('label', { key: d.id, 'data-testid': `grant-dept-${d.id}` },
+              h('input', { type: 'checkbox', checked: picked.includes(d.id), disabled: !canManage, onChange: () => toggle(d.id) }),
+              deptPath(d.id, byId)))),
+          h('p', { className: 'gv-hint' }, t('grant.self')),
+          canManage ? h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', onClick: save }, t('grant.save')) : null)
+          : h('p', { className: 'gv-hint' }, t('grant.none')),
+        h('div', null, h(Msg, { msg })))
+    }
+
+    function Page(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      const [tab, setTab] = React.useState('dept')
+      const load = React.useCallback(() => {
+        api('GET', '/__aipaddle/api/org/departments')
+          .then(d => { setData(d); setErr(null) })
+          .catch(e => setErr(e.message))
+      }, [])
+      React.useEffect(() => { load() }, [load])
+
+      const tabs = [
+        { key: 'dept', label: t('tab.dept') },
+        { key: 'members', label: t('tab.members') },
+        { key: 'grants', label: t('tab.grants') },
+      ]
+
+      return h('div', { 'data-testid': 'governance-page' },
+        h('style', null, CSS),
+        h('div', { className: 'gv-tabs' }, tabs.map(x => h('button', {
+          key: x.key, type: 'button', className: 'gv-tab', 'data-on': tab === x.key ? '1' : '0',
+          'data-testid': `governance-tab-${x.key}`, onClick: () => setTab(x.key),
+        }, x.label))),
+        h('div', { className: 'gv-bar' },
+          h('button', { type: 'button', className: 'gv-btn', onClick: load }, t('refresh'))),
+        err ? h('p', { role: 'alert', 'data-testid': 'governance-error' }, `${t('load.error')}：${err}`)
+          : !data ? h('p', { className: 'gv-hint' }, t('loading'))
+            : tab === 'dept' ? h(DeptPanel, { t, data, reload: load })
+              : tab === 'members' ? h(MembersPanel, { t, data, reload: load })
+                : h(GrantsPanel, { t, data, reload: load }))
+    }
+
+    return {
+      inject: ['locale'],
+      // 纯逻辑导出给 node --test；浏览器侧只用 apply。
+      __internals: { buildDeptTree, subtreeIds, deptPath },
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'aipaddle-governance: dictionaries')
+        const t = ctx.locale.bind(NS)
+        ctx.inject(['aipaddleOrg'], (scope) => {
+          scope.effect(() => scope.aipaddleOrg.subpages.register({
+            id: 'governance',
+            label: () => t('title'),
+            hint: () => t('subtitle'),
+            roles: READ_ROLES,
+            render: () => h(Page, { t }),
+          }), 'aipaddle-governance: subpage')
+        })
+      },
+    }
+  },
+})

@@ -488,6 +488,8 @@ window.__ModuleLoader__.load({
 .apd-org-primary { padding: 5px 12px; border-radius: 8px; border: 0; background: var(--dsw-alias-button-primary-fill, #0071df); color: #fff; font: inherit; cursor: pointer; }
 .apd-m-mask { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
 .apd-m-dialog { width: min(920px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 28px; border-radius: 16px; background: var(--dsw-alias-bg-base, #fff); color: var(--dsw-alias-label-primary); border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); box-shadow: 0 24px 64px rgba(0,0,0,.3); font-size: 13px; }
+.apd-s-dialog { display: flex; flex-direction: column; overflow: hidden; }
+.apd-s-body { overflow: auto; min-height: 120px; }
 .apd-m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .apd-m-head h2 { margin: 0; font-size: 18px; font-weight: 500; }
 .apd-m-head p { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); }
@@ -603,6 +605,38 @@ window.__ModuleLoader__.load({
 .apd-c-more span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 @media (max-width: 720px) { .apd-c-inner { padding: 18px 16px 48px; } }
 `
+
+
+    // 组织子页注册表：其他客户端插件经 ctx.inject(['aipaddleOrg']) 取用，
+    // 不必改本文件就能把自己的页面挂进管理中心。
+    function createSubpageRegistry() {
+      const items = new Map()
+      const listeners = new Set()
+      const emit = () => { for (const fn of listeners) fn() }
+      return {
+        register(entry) {
+          if (!entry || typeof entry.id !== 'string' || entry.id === '') throw new Error('subpage.id 必填')
+          if (typeof entry.render !== 'function') throw new Error('subpage.render 必填')
+          if (items.has(entry.id)) throw new Error(`子页 id 重复：${entry.id}`)
+          items.set(entry.id, entry)
+          emit()
+          return () => { if (items.get(entry.id) === entry) { items.delete(entry.id); emit() } }
+        },
+        list() { return [...items.values()] },
+        subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn) } },
+      }
+    }
+
+    function useSubpages(registry) {
+      const [items, setItems] = React.useState(() => registry.list())
+      React.useEffect(() => registry.subscribe(() => setItems(registry.list())), [registry])
+      return items
+    }
+
+    let mePromise
+    const readMe = () => mePromise ??= fetch('/aipaddle/org/me', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => { mePromise = undefined; return null })
 
     function OrgIcon() {
       return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
@@ -2491,9 +2525,29 @@ window.__ModuleLoader__.load({
           }, h('b', null, it.label), h('span', null, it.hint)))))
     }
 
+
+    function SubpageDialog(props) {
+      const { entry, t, onClose } = props
+      React.useEffect(() => {
+        const onKey = e => { if (e.key === 'Escape') onClose() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [onClose])
+      const label = typeof entry.label === 'function' ? entry.label() : entry.label
+      return ReactDOM.createPortal(h('div', { className: 'apd-m-mask', onMouseDown: e => { if (e.target === e.currentTarget) onClose() } },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-m-dialog apd-s-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': label, 'data-testid': `aipaddle-subpage-${entry.id}` },
+          h('div', { className: 'apd-m-head' },
+            h('div', null, h('h2', null, label)),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: onClose }, t('close'))),
+          h('div', { className: 'apd-s-body' }, entry.render({ onClose })))),
+        document.body)
+    }
+
     function OrgCenter(props) {
       const t = props.t
       const st = useCenterState()
+      const subpages = useSubpages(props.org.subpages)
       const [data, setData] = React.useState(null)
       const [err, setErr] = React.useState(null)
       const [seed, setSeed] = React.useState(undefined)
@@ -2522,6 +2576,8 @@ window.__ModuleLoader__.load({
       const membersDoc = data?.members
       const skills = skillsDoc?.skills ?? []
       const role = skillsDoc?.role
+      const subs = subpages.filter(x => !x.roles || x.roles.includes(role))
+      const subEntry = typeof dlg === 'string' && dlg.startsWith('sub:') ? subs.find(x => x.id === dlg.slice(4)) : null
       const tabs = [
         { key: 'skills', label: `${t('center.tab.skills')} ${skills.length}` },
         { key: 'usage', label: t('center.tab.usage') },
@@ -2538,6 +2594,11 @@ window.__ModuleLoader__.load({
         role === 'Admin' || role === 'Auditor' ? { key: 'audit', label: t('center.audit'), hint: t('center.auditHint') } : null,
         role === 'Admin' ? { key: 'notify', label: t('center.notify'), hint: t('center.notifyHint') } : null,
         role === 'Admin' ? { key: 'wecom', label: t('center.wecom'), hint: t('center.wecomHint') } : null,
+        ...subs.map(x => ({
+          key: `sub:${x.id}`,
+          label: typeof x.label === 'function' ? x.label() : x.label,
+          hint: typeof x.hint === 'function' ? x.hint() : (x.hint ?? ''),
+        })),
       ].filter(Boolean)
       const roles = membersDoc ? Object.fromEntries(membersDoc.members.map(m => [m.id, m.role])) : {}
       return h('div', {
@@ -2584,7 +2645,8 @@ window.__ModuleLoader__.load({
         dlg === 'model' ? h(ModelDialog, { t, onClose: () => setDlg(null) }) : null,
         dlg === 'audit' ? h(AuditDialog, { t, onClose: () => setDlg(null) }) : null,
         dlg === 'notify' ? h(NotifyDialog, { t, onClose: () => setDlg(null) }) : null,
-        dlg === 'wecom' ? h(WecomDialog, { t, onClose: () => setDlg(null) }) : null)
+        dlg === 'wecom' ? h(WecomDialog, { t, onClose: () => setDlg(null) }) : null,
+        subEntry ? h(SubpageDialog, { entry: subEntry, t, onClose: () => setDlg(null) }) : null)
     }
 
     function OrgAction(props) {
@@ -2681,6 +2743,9 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        const subpages = createSubpageRegistry()
+        const org = { me: readMe, subpages }
+        ctx.provide('aipaddleOrg', org)
         ctx.effect(() => ctx.locale.register(NS, { en, zh }), 'aipaddle-org: dictionaries')
         const t = ctx.locale.bind(NS)
         // 成员用不了插件市场与自动化任务：等 ui-sidebar 挂载后从侧栏和 More 菜单隐藏这两个入口。
@@ -2690,11 +2755,11 @@ window.__ModuleLoader__.load({
           }, 'aipaddle-org: hidden panels')
         })
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-          name: 'sidebar.footer.action', id: PANEL_ID, locale: NS, inject: () => ({ t }),
+          name: 'sidebar.footer.action', id: PANEL_ID, locale: NS, inject: () => ({ t, org }),
         }, OrgAction))
         // 全屏页放 shell.overlay（list 槽，可叠加、默认不吃点击），关闭时渲染 null
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay', id: 'aipaddle-org-center', order: 50, locale: NS, inject: () => ({ t }),
+          name: 'shell.overlay', id: 'aipaddle-org-center', order: 50, locale: NS, inject: () => ({ t, org }),
         }, OrgCenter))
       },
     }

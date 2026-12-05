@@ -1,0 +1,20 @@
+{
+  "name": "@aipaddle-dsh/deliverables",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIPaddle-DSH 会话交付物：成员工作区文件的浏览、预览与下载",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

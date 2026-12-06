@@ -7,7 +7,9 @@ export const inject = []
 
 const TURN_PATH = '/aipaddle/wecom-bot/turn'
 const MAX_IMAGES = 4
-const MAX_BODY_BYTES = 6 * 1024 * 1024
+// 网关已把每张图压到 2MB 原图（约 2.7MB base64）；这里按单图 base64 上限 4MB × 4 张再留余量，
+// 否则四张图合法入站会在读请求体时被误判过大。
+const MAX_BODY_BYTES = 4 * 4 * 1024 * 1024 + 1024 * 1024
 const MAX_TEXT = 16_000
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 const DELTA_BATCH = 32
@@ -171,7 +173,8 @@ export function createTurnHandler(ctx, options = {}) {
     try {
       await ctx.sessionController.create({ sessionId })
       const before = await ctx.sessionController.state({ sessionId }, controller.signal)
-      let cursor = payload.afterSeq === undefined || payload.afterSeq < 0 ? before.cursor : payload.afterSeq
+      // 已存游标领先于调用方给的 afterSeq 时以已存为准：否则每轮会把上几轮的助手回复再读一遍。
+      let cursor = Math.max(payload.afterSeq ?? -1, before.cursor)
 
       // 只取实时助手流做增量；历史窗口压到 1 条，避免每轮把整段历史读一遍。
       const frames = ctx.sessionController.follow({

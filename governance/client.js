@@ -1,4 +1,4 @@
-// 权限治理子页：部门树、成员部门归属、项目/知识文档授权。
+// 权限治理子页：部门树、成员部门归属、项目/知识文档授权、标签。
 // 判据只有网关 authz.ts 的 resource_visible；本文件只做展示与提交，不新增第二套权限逻辑。
 window.__ModuleLoader__.load({
   id: '@aipaddle-dsh/governance',
@@ -12,10 +12,11 @@ window.__ModuleLoader__.load({
 
     const zh = {
       'title': '权限治理',
-      'subtitle': '部门树、成员部门归属与对象授权',
+      'subtitle': '部门树、成员部门归属、对象授权与标签',
       'tab.dept': '部门',
       'tab.members': '成员部门',
       'tab.grants': '对象授权',
+      'tab.tags': '标签',
       'loading': '加载中…',
       'load.error': '加载失败',
       'saving': '保存中…',
@@ -52,15 +53,26 @@ window.__ModuleLoader__.load({
       'grant.save': '保存授权',
       'grant.self': '创建者/负责人始终可见，不受此处收窄影响。',
       'grant.summary': '当前可见范围',
+      'tag.hint': '标签只用于检索与筛选，不影响任何对象的可见性。',
+      'tag.name': '标签名称',
+      'tag.color': '颜色',
+      'tag.add': '新建标签',
+      'tag.save': '保存',
+      'tag.edit': '改名/改色',
+      'tag.delete': '删除',
+      'tag.deleteConfirm': '确认删除',
+      'tag.deleteHint': '删除后，对象上的该标签会一并移除。',
+      'tag.empty': '还没有标签',
       'error.required': '请填写必填项',
     }
 
     const en = {
       'title': 'Access control',
-      'subtitle': 'Department tree, member departments, and object grants',
+      'subtitle': 'Department tree, member departments, object grants and tags',
       'tab.dept': 'Departments',
       'tab.members': 'Members',
       'tab.grants': 'Object grants',
+      'tab.tags': 'Tags',
       'loading': 'Loading…',
       'load.error': 'Failed to load',
       'saving': 'Saving…',
@@ -97,6 +109,16 @@ window.__ModuleLoader__.load({
       'grant.save': 'Save grants',
       'grant.self': 'Creators and owners always keep access; grants do not narrow them.',
       'grant.summary': 'Current visibility',
+      'tag.hint': 'Tags are for search and filtering only; they never change visibility.',
+      'tag.name': 'Tag name',
+      'tag.color': 'Color',
+      'tag.add': 'New tag',
+      'tag.save': 'Save',
+      'tag.edit': 'Rename / recolor',
+      'tag.delete': 'Delete',
+      'tag.deleteConfirm': 'Confirm delete',
+      'tag.deleteHint': 'Deleting a tag also removes it from every object.',
+      'tag.empty': 'No tags yet',
       'error.required': 'Please fill the required field',
     }
 
@@ -332,6 +354,80 @@ window.__ModuleLoader__.load({
         h('div', null, h(Msg, { msg })))
     }
 
+    // 标签字典：与对象授权不同，这里只维护标签本身；打标入口在对象各自页面（本通道只交 API）。
+    function TagsPanel(props) {
+      const { t } = props
+      const [state, setState] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState({ name: '', color: '' })
+      const [editing, setEditing] = React.useState(null)
+      const [pendingDelete, setPendingDelete] = React.useState('')
+
+      const load = React.useCallback(() => {
+        api('GET', '/__aipaddle/api/tags')
+          .then(d => { setState(d); setMsg(null) })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }, [])
+      React.useEffect(() => { load() }, [load])
+
+      const canManage = !!(state && state.canManage)
+      const canDelete = !!(state && state.canDelete)
+      const payload = x => {
+        const body = { name: x.name }
+        if (x.color) body.color = x.color
+        return body
+      }
+      const done = text => { setMsg({ kind: 'ok', text: text || t('saved') }); setPendingDelete(''); load() }
+      const failed = e => setMsg({ kind: 'error', text: e.message })
+
+      const add = () => {
+        if (!form.name.trim()) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', '/__aipaddle/api/tags', payload(form))
+          .then(() => { setForm({ name: '', color: '' }); done() })
+          .catch(failed)
+      }
+      const save = () => {
+        if (!editing) return
+        if (!editing.name.trim()) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        setMsg({ kind: 'info', text: t('saving') })
+        api('PATCH', `/__aipaddle/api/tags/${editing.id}`, payload(editing))
+          .then(() => { setEditing(null); done() })
+          .catch(failed)
+      }
+      const remove = (id) => {
+        if (pendingDelete !== id) { setPendingDelete(id); return }
+        setMsg({ kind: 'info', text: t('saving') })
+        api('DELETE', `/__aipaddle/api/tags/${id}`)
+          .then(() => done())
+          .catch(failed)
+      }
+
+      const rows = (state && state.tags) || []
+      return h('div', null,
+        h('p', { className: 'gv-hint' }, t('tag.hint')),
+        canManage ? h('div', { className: 'gv-edit' },
+          h('input', { className: 'gv-in', placeholder: t('tag.name'), 'aria-label': t('tag.name'), value: form.name, onChange: e => setForm({ ...form, name: e.target.value }) }),
+          h('input', { className: 'gv-in', placeholder: '#RRGGBB', 'aria-label': t('tag.color'), value: form.color, onChange: e => setForm({ ...form, color: e.target.value }) }),
+          h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', 'data-testid': 'tag-create', onClick: add }, t('tag.add'))) : null,
+        !state ? h('p', { className: 'gv-hint' }, t('loading'))
+          : rows.length === 0 ? h('p', { className: 'gv-hint' }, t('tag.empty'))
+            : rows.map(tag => editing && editing.id === tag.id
+              ? h('div', { className: 'gv-row', key: tag.id, 'data-testid': `tag-row-${tag.id}` },
+                h('input', { className: 'gv-in', 'aria-label': t('tag.name'), value: editing.name, onChange: e => setEditing({ ...editing, name: e.target.value }) }),
+                h('input', { className: 'gv-in', placeholder: '#RRGGBB', 'aria-label': t('tag.color'), value: editing.color, onChange: e => setEditing({ ...editing, color: e.target.value }) }),
+                h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', onClick: save }, t('tag.save')),
+                h('button', { type: 'button', className: 'gv-btn', onClick: () => setEditing(null) }, t('dept.cancel')))
+              : h('div', { className: 'gv-row', key: tag.id, 'data-testid': `tag-row-${tag.id}` },
+                h('span', { className: 'gv-name' },
+                  h('span', { 'aria-hidden': 'true', style: { display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', marginRight: '8px', background: tag.color || 'transparent', border: tag.color ? 'none' : '1px solid currentColor' } }),
+                  tag.name),
+                canManage ? h('button', { type: 'button', className: 'gv-btn', onClick: () => { setEditing({ id: tag.id, name: tag.name, color: tag.color || '' }); setPendingDelete('') } }, t('tag.edit')) : null,
+                canDelete ? h('button', { type: 'button', className: 'gv-btn', 'data-testid': `tag-delete-${tag.id}`, 'data-armed': pendingDelete === tag.id ? '1' : '0', onClick: () => remove(tag.id) }, pendingDelete === tag.id ? t('tag.deleteConfirm') : t('tag.delete')) : null)),
+        canDelete ? h('p', { className: 'gv-hint' }, t('tag.deleteHint')) : null,
+        h('div', null, h(Msg, { msg })))
+    }
+
     function Page(props) {
       const t = props.t
       const [data, setData] = React.useState(null)
@@ -348,6 +444,7 @@ window.__ModuleLoader__.load({
         { key: 'dept', label: t('tab.dept') },
         { key: 'members', label: t('tab.members') },
         { key: 'grants', label: t('tab.grants') },
+        { key: 'tags', label: t('tab.tags') },
       ]
 
       return h('div', { 'data-testid': 'governance-page' },
@@ -362,7 +459,8 @@ window.__ModuleLoader__.load({
           : !data ? h('p', { className: 'gv-hint' }, t('loading'))
             : tab === 'dept' ? h(DeptPanel, { t, data, reload: load })
               : tab === 'members' ? h(MembersPanel, { t, data, reload: load })
-                : h(GrantsPanel, { t, data, reload: load }))
+                : tab === 'grants' ? h(GrantsPanel, { t, data, reload: load })
+                  : h(TagsPanel, { t }))
     }
 
     return {

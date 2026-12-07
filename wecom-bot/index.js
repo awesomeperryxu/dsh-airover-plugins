@@ -85,16 +85,19 @@ export function textOfEntry(entry) {
     .join('')
 }
 
-/** 取本轮最后一条有正文的助手消息：工具调用前的铺垫不重复发给用户。 */
+/**
+ * 取本轮最新一条有正文的助手消息。
+ * DSH 的 assistantOutput 按「新→旧」返回（history/controller.ts 从 throughSeq 倒序取），
+ * 所以数组开头才是最终回答；往后找会拿到工具调用前的垫词。
+ */
 export function textFromWait(value) {
   const records = Array.isArray(value?.output?.records) ? value.output.records : []
-  let text = ''
   for (const record of records) {
     if (record?.type !== 'event' || record.event?.type !== 'assistant/message') continue
     const t = textOfEntry(record)
-    if (t.trim()) text = t
+    if (t.trim()) return t
   }
-  return text
+  return ''
 }
 
 function remoteCodeOf(error) {
@@ -171,10 +174,19 @@ export function createTurnHandler(ctx, options = {}) {
     }
 
     try {
-      await ctx.sessionController.create({ sessionId })
-      const before = await ctx.sessionController.state({ sessionId }, controller.signal)
+      // 只有会话不存在时才创建。对已开过一轮的会话再调 create，DSH 的 claim() 会另铸一个新 id
+      // （原 id 保持不变），每轮都会在成员工作区里多出一个空会话；prompt 本身会恢复冷会话。
+      let before
+      try {
+        before = await ctx.sessionController.state({ sessionId }, controller.signal)
+      } catch (error) {
+        if (remoteCodeOf(error) !== 'session/not-found') throw error
+        const created = await ctx.sessionController.create({ sessionId })
+        if (created?.sessionId !== sessionId) throw new TurnFailure('session_conflict', 409, '会话 id 在创建时被改写')
+        before = await ctx.sessionController.state({ sessionId }, controller.signal)
+      }
       // 已存游标领先于调用方给的 afterSeq 时以已存为准：否则每轮会把上几轮的助手回复再读一遍。
-      let cursor = Math.max(payload.afterSeq ?? -1, before.cursor)
+      let cursor = Math.max(payload.afterSeq ?? -1, before?.cursor ?? -1)
 
       // 只取实时助手流做增量；历史窗口压到 1 条，避免每轮把整段历史读一遍。
       const frames = ctx.sessionController.follow({

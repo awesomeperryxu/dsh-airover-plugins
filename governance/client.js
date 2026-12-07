@@ -17,6 +17,7 @@ window.__ModuleLoader__.load({
       'tab.members': '成员部门',
       'tab.grants': '对象授权',
       'tab.tags': '标签',
+      'tab.shares': '分享审批',
       'loading': '加载中…',
       'load.error': '加载失败',
       'saving': '保存中…',
@@ -63,6 +64,24 @@ window.__ModuleLoader__.load({
       'tag.deleteConfirm': '确认删除',
       'tag.deleteHint': '删除后，对象上的该标签会一并移除。',
       'tag.empty': '还没有标签',
+      'share.hint': '分享是审批动作：管理员即时生效，其他成员发起后需管理员或指定审批人通过；撤回立即失权。',
+      'share.scope': '分享范围',
+      'share.scope.org': '全组织',
+      'share.scope.department': '指定部门',
+      'share.scope.explicit': '指定成员',
+      'share.member': '成员',
+      'share.approver': '审批人（可选）',
+      'share.note': '审批备注（可选）',
+      'share.submit': '发起分享',
+      'share.approve': '通过',
+      'share.reject': '驳回',
+      'share.revoke': '撤回',
+      'share.status.pending': '待审批',
+      'share.status.approved': '已生效',
+      'share.status.revoked': '已撤回',
+      'share.empty': '这个对象还没有分享记录',
+      'share.ownerOnly': '只有属主可以发起分享；你可以查看已有记录。',
+      'share.pendingHint': '已提交，等待审批。',
       'error.required': '请填写必填项',
     }
 
@@ -73,6 +92,7 @@ window.__ModuleLoader__.load({
       'tab.members': 'Members',
       'tab.grants': 'Object grants',
       'tab.tags': 'Tags',
+      'tab.shares': 'Share approvals',
       'loading': 'Loading…',
       'load.error': 'Failed to load',
       'saving': 'Saving…',
@@ -119,6 +139,24 @@ window.__ModuleLoader__.load({
       'tag.deleteConfirm': 'Confirm delete',
       'tag.deleteHint': 'Deleting a tag also removes it from every object.',
       'tag.empty': 'No tags yet',
+      'share.hint': 'Sharing is an approval action: administrators apply immediately; other members need an administrator or the named approver. Revoking removes access at once.',
+      'share.scope': 'Scope',
+      'share.scope.org': 'Whole organization',
+      'share.scope.department': 'Department',
+      'share.scope.explicit': 'Member',
+      'share.member': 'Member',
+      'share.approver': 'Approver (optional)',
+      'share.note': 'Decision note (optional)',
+      'share.submit': 'Request share',
+      'share.approve': 'Approve',
+      'share.reject': 'Reject',
+      'share.revoke': 'Revoke',
+      'share.status.pending': 'Pending',
+      'share.status.approved': 'Active',
+      'share.status.revoked': 'Revoked',
+      'share.empty': 'No shares for this object yet',
+      'share.ownerOnly': 'Only the owner can request a share; you can review existing records.',
+      'share.pendingHint': 'Submitted and waiting for approval.',
       'error.required': 'Please fill the required field',
     }
 
@@ -428,6 +466,126 @@ window.__ModuleLoader__.load({
         h('div', null, h(Msg, { msg })))
     }
 
+    // 分享页签：属主发起、管理员/指定审批人处理、属主或管理员撤回；可见性判据在网关 shares.ts。
+    function SharesPanel(props) {
+      const { t, data } = props
+      const byId = React.useMemo(() => new Map(data.departments.map(d => [d.id, d])), [data])
+      const members = data.members ?? []
+      const byMember = React.useMemo(() => new Map(members.map(m => [m.id, m])), [members])
+      const [type, setType] = React.useState('project')
+      const [objects, setObjects] = React.useState(null)
+      const [objectId, setObjectId] = React.useState('')
+      const [byIdInput, setByIdInput] = React.useState('')
+      const [state, setState] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState({ scope: 'explicit', departmentId: '', granteeUserId: '', approverUserId: '' })
+      const [note, setNote] = React.useState('')
+
+      React.useEffect(() => {
+        let live = true
+        setObjects(null); setState(null); setObjectId('')
+        const path = type === 'project' ? '/__aipaddle/api/projects' : '/__aipaddle/api/kb/documents'
+        api('GET', path)
+          .then(d => {
+            if (!live) return
+            const rows = type === 'project' ? d.projects ?? [] : d.documents ?? []
+            setObjects(rows.map(x => ({ id: x.id, label: type === 'project' ? x.name : x.title })))
+          })
+          .catch(e => { if (live) { setObjects([]); setMsg({ kind: 'error', text: e.message }) } })
+        return () => { live = false }
+      }, [type])
+
+      const open = (id) => {
+        if (!id) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        setMsg({ kind: 'info', text: t('loading') })
+        api('GET', `/__aipaddle/api/org/shares/${type}/${id}`)
+          .then(d => { setState(d); setObjectId(id); setMsg(null) })
+          .catch(e => { setState(null); setMsg({ kind: 'error', text: e.message }) })
+      }
+      const refresh = () => { if (objectId) open(objectId) }
+
+      const submit = () => {
+        if (!state) return
+        if (form.scope === 'department' && !form.departmentId) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        if (form.scope === 'explicit' && !form.granteeUserId) { setMsg({ kind: 'error', text: t('error.required') }); return }
+        const body = { resourceType: type, resourceId: state.resourceId, scope: form.scope }
+        if (form.scope === 'department') body.departmentId = form.departmentId
+        if (form.scope === 'explicit') body.granteeUserId = form.granteeUserId
+        if (form.approverUserId) body.approverUserId = form.approverUserId
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', '/__aipaddle/api/org/shares', body)
+          .then(d => {
+            setMsg({ kind: 'ok', text: d.status === 'approved' ? t('saved') : t('share.pendingHint') })
+            setForm({ scope: 'explicit', departmentId: '', granteeUserId: '', approverUserId: '' })
+            refresh()
+          })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const decide = (id, decision) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/org/shares/${id}/decide`, { decision, note: note.trim() || undefined })
+          .then(() => { setNote(''); setMsg({ kind: 'ok', text: t('saved') }); refresh() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const revoke = (id) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/org/shares/${id}/revoke`, {})
+          .then(() => { setMsg({ kind: 'ok', text: t('saved') }); refresh() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+
+      const who = (id) => (byMember.get(id) || {}).name || id
+      const scopeLabel = (s) => s.scope === 'org' ? t('share.scope.org')
+        : s.scope === 'department' ? `${t('share.scope.department')}：${deptPath(s.departmentId, byId) || s.departmentId}`
+          : `${t('share.scope.explicit')}：${who(s.granteeUserId)}`
+      const statusLabel = (s) => s.status === 'pending' ? t('share.status.pending')
+        : s.status === 'approved' ? t('share.status.approved') : t('share.status.revoked')
+      const canRevoke = (s) => !!state && (state.owned || data.canManage) && (s.status === 'pending' || s.status === 'approved')
+
+      const rows = (state && state.shares) || []
+      return h('div', null,
+        h('p', { className: 'gv-hint' }, t('share.hint')),
+        h('div', { className: 'gv-edit' },
+          h('select', { className: 'gv-in', 'aria-label': t('grant.type'), value: type, onChange: e => { setType(e.target.value); setMsg(null) } },
+            TYPES.map(x => h('option', { key: x, value: x }, t(`grant.type.${x}`)))),
+          h('select', { className: 'gv-in', 'aria-label': t('grant.object'), value: objectId, onChange: e => open(e.target.value) },
+            h('option', { value: '' }, objects === null ? t('loading') : t('grant.pick')),
+            (objects ?? []).map(o => h('option', { key: o.id, value: o.id }, o.label)))),
+        h('div', { className: 'gv-edit' },
+          h('input', { className: 'gv-in', placeholder: t('grant.byId'), 'aria-label': t('grant.byId'), value: byIdInput, onChange: e => setByIdInput(e.target.value) }),
+          h('button', { type: 'button', className: 'gv-btn', onClick: () => open(byIdInput.trim()) }, t('grant.open'))),
+        state ? h('div', null,
+          state.canRequest ? h('div', null,
+            h('p', { className: 'gv-hint' }, t('share.hint')),
+            h('div', { className: 'gv-edit' },
+              h('select', { className: 'gv-in', 'data-testid': 'share-scope', 'aria-label': t('share.scope'), value: form.scope, onChange: e => setForm({ ...form, scope: e.target.value }) },
+                h('option', { value: 'org' }, t('share.scope.org')),
+                h('option', { value: 'department' }, t('share.scope.department')),
+                h('option', { value: 'explicit' }, t('share.scope.explicit'))),
+              form.scope === 'department' ? h('select', { className: 'gv-in', 'data-testid': 'share-department', 'aria-label': t('share.scope.department'), value: form.departmentId, onChange: e => setForm({ ...form, departmentId: e.target.value }) },
+                h('option', { value: '' }, t('grant.pick')),
+                data.departments.map(d => h('option', { key: d.id, value: d.id }, deptPath(d.id, byId)))) : null,
+              form.scope === 'explicit' ? h('select', { className: 'gv-in', 'data-testid': 'share-member', 'aria-label': t('share.member'), value: form.granteeUserId, onChange: e => setForm({ ...form, granteeUserId: e.target.value }) },
+                h('option', { value: '' }, t('grant.pick')),
+                members.filter(m => m.id !== (data.me && data.me.id)).map(m => h('option', { key: m.id, value: m.id }, m.name))) : null,
+              h('select', { className: 'gv-in', 'data-testid': 'share-approver', 'aria-label': t('share.approver'), value: form.approverUserId, onChange: e => setForm({ ...form, approverUserId: e.target.value }) },
+                h('option', { value: '' }, t('share.approver')),
+                members.filter(m => m.id !== (data.me && data.me.id)).map(m => h('option', { key: m.id, value: m.id }, m.name))),
+              h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', 'data-testid': 'share-submit', onClick: submit }, t('share.submit'))))
+            : h('p', { className: 'gv-hint' }, t('share.ownerOnly')),
+          state.canApprove ? h('div', { className: 'gv-edit' },
+            h('input', { className: 'gv-in', 'data-testid': 'share-note', placeholder: t('share.note'), 'aria-label': t('share.note'), value: note, onChange: e => setNote(e.target.value) })) : null,
+          rows.length === 0 ? h('p', { className: 'gv-hint' }, t('share.empty'))
+            : rows.map(s => h('div', { className: 'gv-row', key: s.id, 'data-testid': `share-row-${s.id}` },
+              h('span', { className: 'gv-name' }, scopeLabel(s)),
+              h('span', { className: 'gv-sub' }, statusLabel(s)),
+              s.status === 'pending' && state.canApprove ? h('button', { type: 'button', className: 'gv-btn', 'data-primary': '1', 'data-testid': `share-approve-${s.id}`, onClick: () => decide(s.id, 'approve') }, t('share.approve')) : null,
+              s.status === 'pending' && state.canApprove ? h('button', { type: 'button', className: 'gv-btn', 'data-testid': `share-reject-${s.id}`, onClick: () => decide(s.id, 'reject') }, t('share.reject')) : null,
+              canRevoke(s) ? h('button', { type: 'button', className: 'gv-btn', 'data-testid': `share-revoke-${s.id}`, onClick: () => revoke(s.id) }, t('share.revoke')) : null)))
+          : h('p', { className: 'gv-hint' }, t('grant.none')),
+        h('div', null, h(Msg, { msg })))
+    }
+
     function Page(props) {
       const t = props.t
       const [data, setData] = React.useState(null)
@@ -445,6 +603,7 @@ window.__ModuleLoader__.load({
         { key: 'members', label: t('tab.members') },
         { key: 'grants', label: t('tab.grants') },
         { key: 'tags', label: t('tab.tags') },
+        { key: 'shares', label: t('tab.shares') },
       ]
 
       return h('div', { 'data-testid': 'governance-page' },
@@ -460,7 +619,8 @@ window.__ModuleLoader__.load({
             : tab === 'dept' ? h(DeptPanel, { t, data, reload: load })
               : tab === 'members' ? h(MembersPanel, { t, data, reload: load })
                 : tab === 'grants' ? h(GrantsPanel, { t, data, reload: load })
-                  : h(TagsPanel, { t }))
+                  : tab === 'tags' ? h(TagsPanel, { t })
+                    : h(SharesPanel, { t, data }))
     }
 
     return {

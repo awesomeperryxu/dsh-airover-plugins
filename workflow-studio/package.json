@@ -1,0 +1,20 @@
+{
+  "name": "@aipaddle-dsh/workflow-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIPaddle-DSH 工作流工作室：把四节点画布从 org 插件中提取出来，支持缩放、自动布局与运行定位",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

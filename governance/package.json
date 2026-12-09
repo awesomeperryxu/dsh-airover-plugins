@@ -1,0 +1,23 @@
+{
+  "name": "@aipaddle-dsh/governance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIPaddle-DSH 权限治理：部门树、成员部门归属与项目/知识文档授权",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

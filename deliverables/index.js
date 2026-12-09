@@ -73,20 +73,21 @@ export function createRoutes(opts = {}) {
     if (!st.isFile()) return sendError(res, 404, 'not_found', req.method)
     if (!canRead(abs)) return sendError(res, 403, 'permission_denied', req.method)
     const download = url.searchParams.get('download') === '1'
-    if (st.size > (download ? MAX_DOWNLOAD_BYTES : MAX_PREVIEW_BYTES)) {
-      if (!download) return sendError(res, 413, 'too_large', req.method)
-    }
+    if (!download && st.size > MAX_PREVIEW_BYTES) return sendError(res, 413, 'too_large', req.method)
+    // 契约 §7：下载超 100MB 只截断（content-length 与实传同步），不返回 413。
+    const sendSize = download ? Math.min(st.size, MAX_DOWNLOAD_BYTES) : st.size
     const kind = kindOf(abs)
     const headers = {
       'content-type': download ? 'application/octet-stream' : previewMimeOf(abs),
-      'content-length': String(st.size),
+      'content-length': String(sendSize),
       'cache-control': 'private, no-store',
       'x-content-type-options': 'nosniff',
     }
     if (download || kind === 'binary') headers['content-disposition'] = attachmentName(baseNameOf(abs))
     res.writeHead(200, headers)
     if (req.method === 'HEAD') return res.end()
-    createReadStream(abs).on('error', () => res.destroy()).pipe(res)
+    const body = sendSize < st.size ? createReadStream(abs, { end: sendSize - 1 }) : createReadStream(abs)
+    body.on('error', () => res.destroy()).pipe(res)
   }
 
   return { list, file }

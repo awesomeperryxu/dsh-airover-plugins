@@ -171,6 +171,15 @@ window.__ModuleLoader__.load({
       return data
     }
 
+    // 分享四接口的唯一出口；路径与《M2-02-分享授权-设计草案》§3 一致（00 按此挂载，客户端不再拼 /org 前缀）。
+    const SHARE_BASE = '/__aipaddle/api/shares'
+    function shareReq(kind, a, b, body) {
+      if (kind === 'open') return { method: 'GET', path: `${SHARE_BASE}/${a}/${b}` }
+      if (kind === 'create') return { method: 'POST', path: `${SHARE_BASE}/${a}/${b}`, body }
+      if (kind === 'decide') return { method: 'POST', path: `${SHARE_BASE}/${a}/decide`, body }
+      return { method: 'POST', path: `${SHARE_BASE}/${a}/revoke`, body: {} }
+    }
+
     // 部门行来自网关扁平列表，这里只做树形展开；父级缺失的行兜底为根，不丢节点。
     function buildDeptTree(rows) {
       const byId = new Map((rows ?? []).map(r => [r.id, { ...r, children: [] }]))
@@ -498,7 +507,8 @@ window.__ModuleLoader__.load({
       const open = (id) => {
         if (!id) { setMsg({ kind: 'error', text: t('error.required') }); return }
         setMsg({ kind: 'info', text: t('loading') })
-        api('GET', `/__aipaddle/api/org/shares/${type}/${id}`)
+        const req = shareReq('open', type, id)
+        api(req.method, req.path)
           .then(d => { setState(d); setObjectId(id); setMsg(null) })
           .catch(e => { setState(null); setMsg({ kind: 'error', text: e.message }) })
       }
@@ -508,12 +518,13 @@ window.__ModuleLoader__.load({
         if (!state) return
         if (form.scope === 'department' && !form.departmentId) { setMsg({ kind: 'error', text: t('error.required') }); return }
         if (form.scope === 'explicit' && !form.granteeUserId) { setMsg({ kind: 'error', text: t('error.required') }); return }
-        const body = { resourceType: type, resourceId: state.resourceId, scope: form.scope }
+        const body = { scope: form.scope }
         if (form.scope === 'department') body.departmentId = form.departmentId
         if (form.scope === 'explicit') body.granteeUserId = form.granteeUserId
         if (form.approverUserId) body.approverUserId = form.approverUserId
         setMsg({ kind: 'info', text: t('saving') })
-        api('POST', '/__aipaddle/api/org/shares', body)
+        const req = shareReq('create', type, state.resourceId, body)
+        api(req.method, req.path, req.body)
           .then(d => {
             setMsg({ kind: 'ok', text: d.status === 'approved' ? t('saved') : t('share.pendingHint') })
             setForm({ scope: 'explicit', departmentId: '', granteeUserId: '', approverUserId: '' })
@@ -523,13 +534,15 @@ window.__ModuleLoader__.load({
       }
       const decide = (id, decision) => {
         setMsg({ kind: 'info', text: t('saving') })
-        api('POST', `/__aipaddle/api/org/shares/${id}/decide`, { decision, note: note.trim() || undefined })
+        const req = shareReq('decide', id, null, { decision, note: note.trim() || undefined })
+        api(req.method, req.path, req.body)
           .then(() => { setNote(''); setMsg({ kind: 'ok', text: t('saved') }); refresh() })
           .catch(e => setMsg({ kind: 'error', text: e.message }))
       }
       const revoke = (id) => {
         setMsg({ kind: 'info', text: t('saving') })
-        api('POST', `/__aipaddle/api/org/shares/${id}/revoke`, {})
+        const req = shareReq('revoke', id)
+        api(req.method, req.path, req.body)
           .then(() => { setMsg({ kind: 'ok', text: t('saved') }); refresh() })
           .catch(e => setMsg({ kind: 'error', text: e.message }))
       }
@@ -626,7 +639,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['locale'],
       // 纯逻辑导出给 node --test；浏览器侧只用 apply。
-      __internals: { buildDeptTree, subtreeIds, deptPath },
+      __internals: { buildDeptTree, subtreeIds, deptPath, shareReq },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'aipaddle-governance: dictionaries')
         const t = ctx.locale.bind(NS)

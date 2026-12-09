@@ -623,6 +623,7 @@ window.__ModuleLoader__.load({
         register(entry) {
           if (!entry || typeof entry.id !== 'string' || entry.id === '') throw new Error('subpage.id 必填')
           if (typeof entry.render !== 'function') throw new Error('subpage.render 必填')
+          if (typeof entry.label !== 'function') throw new Error('subpage.label 必填')
           if (items.has(entry.id)) throw new Error(`子页 id 重复：${entry.id}`)
           items.set(entry.id, entry)
           emit()

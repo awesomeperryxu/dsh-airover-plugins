@@ -54,6 +54,8 @@ window.__ModuleLoader__.load({
       'grant.save': '保存授权',
       'grant.self': '创建者/负责人始终可见，不受此处收窄影响。',
       'grant.summary': '当前可见范围',
+      'grant.tag': '按标签筛选',
+      'grant.allTags': '全部标签',
       'tag.hint': '标签只用于检索与筛选，不影响任何对象的可见性。',
       'tag.name': '标签名称',
       'tag.color': '颜色',
@@ -129,6 +131,8 @@ window.__ModuleLoader__.load({
       'grant.save': 'Save grants',
       'grant.self': 'Creators and owners always keep access; grants do not narrow them.',
       'grant.summary': 'Current visibility',
+      'grant.tag': 'Filter by tag',
+      'grant.allTags': 'All tags',
       'tag.hint': 'Tags are for search and filtering only; they never change visibility.',
       'tag.name': 'Tag name',
       'tag.color': 'Color',
@@ -337,25 +341,37 @@ window.__ModuleLoader__.load({
       const [type, setType] = React.useState('project')
       const [objects, setObjects] = React.useState(null)
       const [objectId, setObjectId] = React.useState('')
+      const [tag, setTag] = React.useState('')
+      const [tags, setTags] = React.useState([])
       const [byIdInput, setByIdInput] = React.useState('')
       const [grant, setGrant] = React.useState(null)
       const [picked, setPicked] = React.useState([])
       const [msg, setMsg] = React.useState(null)
       const canManage = data.canManage
 
+      // 标签字典只用于筛选下拉与选项后缀，读不到不影响对象列表。
+      React.useEffect(() => {
+        let live = true
+        api('GET', '/__aipaddle/api/tags')
+          .then(d => { if (live) setTags(d.tags ?? []) })
+          .catch(() => {})
+        return () => { live = false }
+      }, [])
+
       React.useEffect(() => {
         let live = true
         setObjects(null)
-        const path = type === 'project' ? '/__aipaddle/api/projects' : '/__aipaddle/api/kb/documents'
+        const path = `/__aipaddle/api/org/resources?type=${type}${tag ? `&tag=${tag}` : ''}`
         api('GET', path)
-          .then(d => {
-            if (!live) return
-            const rows = type === 'project' ? d.projects ?? [] : d.documents ?? []
-            setObjects(rows.map(x => ({ id: x.id, label: type === 'project' ? x.name : x.title })))
-          })
+          .then(d => { if (live) setObjects((d.resources ?? []).map(x => ({ id: x.id, label: x.label, tagIds: x.tagIds ?? [] }))) })
           .catch(e => { if (live) { setObjects([]); setMsg({ kind: 'error', text: e.message }) } })
         return () => { live = false }
-      }, [type])
+      }, [type, tag])
+      const tagName = React.useMemo(() => new Map(tags.map(x => [x.id, x.name])), [tags])
+      const optionText = (o) => {
+        const names = (o.tagIds ?? []).map(id => tagName.get(id)).filter(Boolean)
+        return names.length ? `${o.label} · ${names.join('、')}` : o.label
+      }
 
       const open = (id) => {
         if (!id) { setMsg({ kind: 'error', text: t('error.required') }); return }
@@ -382,9 +398,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'gv-edit' },
           h('select', { className: 'gv-in', 'aria-label': t('grant.type'), value: type, onChange: e => { setType(e.target.value); setGrant(null); setObjectId('') } },
             TYPES.map(x => h('option', { key: x, value: x }, t(`grant.type.${x}`)))),
+          h('select', { className: 'gv-in', 'aria-label': t('grant.tag'), value: tag, onChange: e => { setTag(e.target.value); setGrant(null); setObjectId('') } },
+            h('option', { value: '' }, t('grant.allTags')),
+            tags.map(x => h('option', { key: x.id, value: x.id }, x.name))),
           h('select', { className: 'gv-in', 'aria-label': t('grant.object'), value: objectId, onChange: e => open(e.target.value) },
             h('option', { value: '' }, objects === null ? t('loading') : t('grant.pick')),
-            (objects ?? []).map(o => h('option', { key: o.id, value: o.id }, o.label)))),
+            (objects ?? []).map(o => h('option', { key: o.id, value: o.id }, optionText(o))))),
         h('div', { className: 'gv-edit' },
           h('input', { className: 'gv-in', placeholder: t('grant.byId'), 'aria-label': t('grant.byId'), value: byIdInput, onChange: e => setByIdInput(e.target.value) }),
           h('button', { type: 'button', className: 'gv-btn', onClick: () => open(byIdInput.trim()) }, t('grant.open'))),

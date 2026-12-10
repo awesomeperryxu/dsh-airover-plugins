@@ -1,0 +1,20 @@
+{
+  "name": "@aipaddle-dsh/media",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AIPaddle-DSH 媒体工作台：会议录音、转写、音色、图文与视频，按非 Token 单位计量",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

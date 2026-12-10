@@ -30,6 +30,9 @@ window.__ModuleLoader__.load({
       'usage.note': '金额按每次调用当时的单价与汇率快照计算，历史月份不随价目变动（单价最近抓取于 {at}）。',
       'usage.noteStale': '价目上次抓取失败；金额仍按各次调用冻结的单价计算（最近一次成功抓取 {at}）。',
       'usage.unpriced': '未定价：{models}（调用当时还没有价目，只计 tokens）',
+      'usage.nonToken': '非 Token 用量', 'usage.nonToken.note': '演练回执与媒体用量按各自单位单独计量，不折算成 Token 或金额。',
+      'usage.training': '演练/教师运行', 'usage.training.sub': '回执 Token {n}',
+      'usage.unit.char': '字符', 'usage.unit.audio_second': '音频秒', 'usage.unit.video_second': '视频秒', 'usage.unit.image': '图片张数',
       'price.title': '模型单价', 'price.subtitle': '单价从公开价目表自动抓取（美元 / 百万 token，按汇率折成人民币）。手工改过的模型不再被自动覆盖。',
       'price.model': '模型', 'price.in': '输入（元 / 百万 token）', 'price.out': '输出（元 / 百万 token）', 'price.source': '来源', 'price.updated': '更新时间',
       'price.manual': '手动', 'price.auto': '自动', 'price.refresh': '刷新价目', 'price.refreshing': '正在抓取…',
@@ -261,6 +264,9 @@ window.__ModuleLoader__.load({
       'usage.note': 'Amounts use the price and FX snapshot taken when each call was made, so past months do not change when the catalog updates (catalog last fetched {at}).',
       'usage.noteStale': 'The last price fetch failed; amounts still use each call\'s frozen snapshot (last successful fetch {at}).',
       'usage.unpriced': 'Unpriced: {models} (no catalog price when called; tokens only)',
+      'usage.nonToken': 'Non-token usage', 'usage.nonToken.note': 'Training receipts and media usage are metered in their own units and are not converted to tokens or money.',
+      'usage.training': 'Drills / teacher runs', 'usage.training.sub': 'Receipt tokens {n}',
+      'usage.unit.char': 'Characters', 'usage.unit.audio_second': 'Audio seconds', 'usage.unit.video_second': 'Video seconds', 'usage.unit.image': 'Images',
       'price.title': 'Model prices', 'price.subtitle': 'Prices are fetched from a public catalog (USD per million tokens) and converted to CNY. Models you edit by hand are no longer overwritten automatically.',
       'price.model': 'Model', 'price.in': 'Input (CNY / M tokens)', 'price.out': 'Output (CNY / M tokens)', 'price.source': 'Source', 'price.updated': 'Updated',
       'price.manual': 'Manual', 'price.auto': 'Auto', 'price.refresh': 'Refresh prices', 'price.refreshing': 'Fetching…',
@@ -2488,12 +2494,17 @@ window.__ModuleLoader__.load({
       const months = recentMonths()
       const [month, setMonth] = React.useState(months[0])
       const [data, setData] = React.useState(null)
+      const [extra, setExtra] = React.useState(null)
       const [err, setErr] = React.useState(null)
       React.useEffect(() => {
-        setData(null); setErr(null)
+        setData(null); setExtra(null); setErr(null)
         api('GET', `/__aipaddle/api/org/usage?month=${month}`)
           .then(setData)
           .catch(e => setErr(`${t('usage.error')}：${e.message}`))
+        // 非 Token 用量是独立月报，失败不影响 Token 账单展示
+        api('GET', `/__aipaddle/api/org/usage/summary?month=${month}`)
+          .then(setExtra)
+          .catch(() => setExtra(null))
       }, [month])
       const tot = data?.totals
       const maxTok = Math.max(1, ...(data?.members ?? []).map(m => m.prompt + m.completion))
@@ -2544,6 +2555,13 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'apd-u-num', style: { width: 36 } }, `${pct}%`))),
               h('td', { className: 'apd-u-num', 'data-testid': `usage-amount-${m.email}` }, fmtMoney(m.amount)))
           }))) : null,
+        extra ? h('div', { style: { marginTop: 24 }, 'data-testid': 'center-nontoken' },
+          h('h3', { style: { margin: '0 0 8px' } }, t('usage.nonToken')),
+          h('p', { className: 'apd-m-off', style: { margin: '0 0 12px' } }, t('usage.nonToken.note')),
+          h('div', { className: 'apd-u-tiles' },
+            tile(t('usage.training'), extra.training.runs, t('usage.training.sub').replace('{n}', fmtTokens(extra.training.tokens))),
+            ['char', 'audio_second', 'video_second', 'image'].map(u =>
+              React.cloneElement(tile(t(`usage.unit.${u}`), extra.media.totals?.[u] ?? 0), { key: u })))) : null,
         data && tot && tot.calls === 0
           ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('usage.empty'))
           : null)

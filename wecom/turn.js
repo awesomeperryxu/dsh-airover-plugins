@@ -1,11 +1,10 @@
-// 成员容器半：把网关送来的一条已归一化外部消息，送进本成员自己的 DSH 会话。
-// 这里不连企微、不拿凭据：入站、验签、去重、投递全在网关，容器只认契约 v1 的 webServer 路由。
+// 成员容器半：把网关送来的一条已归一化外部消息，送进本成员自己的 DSH 会话（ADR-0013 §迁移 2，
+// 原 @aipaddle-dsh/wecom-bot 已并入本包）。这里不连企微、不拿凭据：入站、验签、去重、投递全在网关，
+// 容器只认契约 v1 的 webServer 路由；路由挂载在 index.js 的 apply() 里。
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-export const inject = []
-
-const TURN_PATH = '/aipaddle/wecom-bot/turn'
+export const TURN_PATH = '/aipaddle/wecom-bot/turn'
 const MAX_IMAGES = 4
 // 网关已把每张图压到 2MB 原图（约 2.7MB base64）；这里按单图 base64 上限 4MB × 4 张再留余量，
 // 否则四张图合法入站会在读请求体时被误判过大。
@@ -253,12 +252,3 @@ export function createTurnHandler(ctx, options = {}) {
   }
 }
 
-export function apply(ctx) {
-  ctx.inject(['webServer', 'sessionController'], (c) => {
-    c.effect(() => c.webServer.register({
-      kind: 'exact',
-      path: TURN_PATH,
-      handler: createTurnHandler(c),
-    }), 'aipaddle-wecom-bot: turn route')
-  })
-}

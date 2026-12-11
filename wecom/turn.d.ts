@@ -1,4 +1,4 @@
-// 给测试与容器侧调用方的类型声明；实现见 index.js。
+// 给测试与容器侧调用方的类型声明；实现见 turn.js。
 export type TurnStatus = 'idle' | 'timeout' | 'input-required'
 
 export type TurnFrame =
@@ -15,6 +15,7 @@ export type TurnValue = {
   waitMs: number
 }
 
+export const TURN_PATH = '/aipaddle/wecom-bot/turn'
 export function sessionIdFor(identity: { tenantId: string; userId: string }, chatKey: string): string
 export function validateTurnRequest(input: unknown): { ok: true; value: TurnValue } | { ok: false; error: string }
 export function textOfEntry(entry: unknown): string
@@ -23,4 +24,3 @@ export function createTurnHandler(
   ctx: unknown,
   options?: { log?: (line: string, fields?: Record<string, unknown>) => void },
 ): (req: unknown, res: unknown) => Promise<void>
-export function apply(ctx: unknown): void

@@ -1,6 +1,7 @@
 // L2 厂商包：企业微信。能力声明必须与网关 CAPS.wecom 一致（ADR-0013 §能力矩阵）；
 // 这里为 true 只表示真实可用。凭据与同步走网关既有 /__aipaddle/api/wecom/* 路由。
 import { AiroverUnavailable } from 'dsh-airover-core'
+import { createTurnHandler, TURN_PATH } from './turn.js'
 
 export const inject = []
 
@@ -45,4 +46,10 @@ export function createAdapter(airover) {
 
 export function apply(ctx) {
   ctx.inject(['airoverIm', 'airover'], c => c.effect(() => c.airoverIm.register(createAdapter(c.airover))))
+  // 企微机器人 turn 路由（原 @aipaddle-dsh/wecom-bot）：网关把归一化消息送到成员自己的会话。
+  ctx.inject(['webServer', 'sessionController'], c => c.effect(() => c.webServer.register({
+    kind: 'exact',
+    path: TURN_PATH,
+    handler: createTurnHandler(c),
+  }), 'aipaddle-wecom: turn route'))
 }

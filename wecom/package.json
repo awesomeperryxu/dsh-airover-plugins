@@ -1,8 +1,8 @@
 {
   "name": "dsh-airover-wecom",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
-  "description": "Airover 企业微信通道：通讯录同步、成员绑定与扫码登录（L2 厂商包）",
+  "description": "Airover 企业微信通道：通讯录同步、成员绑定、扫码登录，以及网关消息的成员会话 turn 路由（L2 厂商包）",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -10,18 +10,48 @@
     "directory": "plugins/wecom"
   },
   "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
-  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
-  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "wecom", "wechat-work"],
-  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
-  "files": ["index.js", "cordis.patch.yml"],
+  "bugs": {
+    "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "airover",
+    "aipaddle",
+    "wecom",
+    "wechat-work"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.3 <0.3.0"
+  },
+  "files": [
+    "index.js",
+    "turn.js",
+    "turn.d.ts",
+    "cordis.patch.yml"
+  ],
   "exports": {
     ".": "./index.js",
+    "./turn": "./turn.js",
     "./package.json": "./package.json"
   },
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" }
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   },
-  "peerDependencies": { "dsh-airover-im": ">=0.2.0", "dsh-airover-core": ">=0.1.0" },
-  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } },
-  "airover": { "kind": "channel", "level": "L2", "vendor": "wecom" }
+  "peerDependencies": {
+    "dsh-airover-im": ">=0.2.0",
+    "dsh-airover-core": ">=0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "dsh-airover-core": {
+      "optional": true
+    }
+  },
+  "airover": {
+    "kind": "channel",
+    "level": "L2",
+    "vendor": "wecom"
+  }
 }

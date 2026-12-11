@@ -1,0 +1,33 @@
+{
+  "name": "dsh-airover-knowledge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Airover 知识与技能：组织技能（管理中心主 tab）、知识库与 MCP 服务（组织中心子页），L1 未接入 AIPaddle 时显示降级态",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/knowledge"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "knowledge", "skills", "kb", "mcp"],
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "client.js", "cordis.patch.yml"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  },
+  "airover": { "kind": "business", "level": "L1", "suite": "knowledge" },
+  "peerDependencies": { "dsh-airover-core": ">=0.1.0" },
+  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } }
+}

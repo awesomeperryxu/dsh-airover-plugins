@@ -1,6 +1,6 @@
 # dsh-airover-org-settings
 
-Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志、知识库、技能、MCP 服务，以及网关开通时的项目空间、数字员工、审批与通知渠道。
+Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志，以及网关开通时的项目空间、数字员工、审批与通知渠道。技能、知识库、MCP 服务自 0.3.0 起迁至 `dsh-airover-knowledge`（ADR-0015）。
 
 ## 形态
 
@@ -15,13 +15,16 @@ Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、
 | 身份 | `GET /aipaddle/org/me` |
 | 成员 | `GET/PATCH/DELETE /__aipaddle/api/org/members…` |
 | 审计 | `GET /__aipaddle/api/org/audit?limit=50&before=…` |
-| 知识库 | `GET/POST/DELETE /__aipaddle/api/kb/documents…`、`POST /__aipaddle/api/kb/search` |
-| 技能 | `GET/POST/PUT/DELETE /__aipaddle/api/skills…` |
-| MCP | `GET/POST/PATCH/DELETE /__aipaddle/api/mcp…`（密钥只写不读） |
 | 项目空间 | `GET/POST/PATCH/DELETE /__aipaddle/api/projects…`、`/milestones…` |
 | 数字员工 / 审批 | `/__aipaddle/api/agents…`、`/__aipaddle/api/approvals/{id}/{verb}` |
 | 通知渠道 | `/__aipaddle/api/notify/channels…`、`/__aipaddle/api/notify/deliveries…` |
 | 版本 | `/__aipaddle/api/version…` |
+
+## 与其他套装的关系
+
+- 模型服务：`dsh-airover-finops` 的「模型服务」子页（0.2.0 起迁出）；
+- 技能 / 知识库 / MCP：`dsh-airover-knowledge` 的主 tab 与两个子页（0.3.0 起迁出）；
+- 管理中心 tab 扩展点 `subpages.register({ tab: true })` 见 ADR-0015。
 
 ## 安装
 

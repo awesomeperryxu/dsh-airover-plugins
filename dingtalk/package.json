@@ -1,0 +1,27 @@
+{
+  "name": "dsh-airover-dingtalk",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Airover 钉钉通道（骨架：能力尚未实现，安装后仅注册适配器）",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/dingtalk"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "dingtalk"],
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "cordis.patch.yml"],
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "peerDependencies": { "dsh-airover-im": ">=0.2.0", "dsh-airover-core": ">=0.1.0" },
+  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } },
+  "airover": { "kind": "channel", "level": "L2", "vendor": "dingtalk" }
+}

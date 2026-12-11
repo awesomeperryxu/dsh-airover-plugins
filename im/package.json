@@ -1,0 +1,36 @@
+{
+  "name": "dsh-airover-im",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Airover IM 通道抽象：适配器注册表、统一工具与激活通道分发，不含任何厂商代码",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/im"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "im", "deepseek-harness"],
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "registry.js", "client.js", "cordis.patch.yml"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "peerDependencies": { "dsh-airover-core": ">=0.1.0" },
+  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } },
+  "airover": { "kind": "channel", "level": "L1" }
+}

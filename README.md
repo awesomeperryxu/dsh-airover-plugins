@@ -7,17 +7,36 @@
 | [`dsh-airover-core`](./core) | L0 | Airover 适配 SDK：身份、网关 API 客户端、降级态、i18n 与格式化；其他包软依赖它，缺失时各自内联 fallback |
 | [`dsh-airover-billing`](./billing) | L1 | 侧栏「用量账单」面板：按月用量、CSV 导出、模型单价；未接网关时显示降级态 |
 | [`dsh-airover-org-settings`](./org-settings) | L1 | 侧栏「组织」入口：成员、审计日志、知识库、技能、MCP 服务、模型与项目空间，以及智能体工具 `kb_search` |
+| [`dsh-airover-im`](./im) | L1 | IM 通道抽象层：适配器注册表、`im_channel_status`/`im_sync_org`/`im_send_message` 三个工具、侧栏「IM 通道」面板 |
+| [`dsh-airover-wecom`](./wecom) | L2 | 企业微信通道：通讯录同步、成员绑定、扫码登录 |
+| [`dsh-airover-dingtalk`](./dingtalk) | L2 | 钉钉通道（骨架：仅注册适配器，能力未实现） |
+| [`dsh-airover-lark`](./lark) | L2 | 飞书通道（骨架：仅注册适配器，能力未实现） |
+
+## IM 通道：三选一
+
+`dsh-airover-im` 是抽象层，不含任何厂商代码；厂商包各自独立安装。**一个组织同时只启用一个通道**，装多个也不会冲突，在「IM 通道」面板由管理员切换。
+
+```sh
+# 企业微信
+dsh plugin add dsh-airover-im dsh-airover-wecom
+# 钉钉（骨架）
+dsh plugin add dsh-airover-im dsh-airover-dingtalk
+# 飞书（骨架）
+dsh plugin add dsh-airover-im dsh-airover-lark
+```
+
+企业面租户镜像预装四包并存；社区面只装需要的那一个。新增第四家 IM 只需新写一个 L2 包，`dsh-airover-im` 不改。
 
 ## 安装
 
-从 [Releases](https://github.com/awesomeperryxu/dsh-airover-plugins/releases) 对应的 tag 直接装（无需 npm 账号）：
+从 tag 对应的 raw 地址直接装（无需 npm 账号）：
 
 ```sh
 dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/plugins-v0.1.0/dist/dsh-airover-core-0.1.0.tgz
 dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/plugins-v0.1.0/dist/dsh-airover-billing-0.1.0.tgz
 ```
 
-装完重启 DSH（`dsh --profile <profile>`），侧栏出现「用量账单」（接入网关后再出现「组织」）。
+装完重启 DSH（`dsh --profile <profile>`），侧栏出现「用量账单」（接入网关后再出现「组织」与「IM 通道」）。
 
 `dsh-airover-org-settings` 暂未公开发布，目前随 AIPaddle 租户镜像预装。
 

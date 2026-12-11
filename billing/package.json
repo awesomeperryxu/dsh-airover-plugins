@@ -1,0 +1,30 @@
+{
+  "name": "dsh-airover-billing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Airover 用量账单与模型单价面板（L1：未接入 AIPaddle 时显示降级态）",
+  "license": "Apache-2.0",
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "dsh-airover-core"
+      ]
+    }
+  },
+  "airover": { "kind": "business", "level": "L1", "sidebar": { "id": "airover.billing", "order": 320 } },
+  "peerDependencies": { "dsh-airover-core": ">=0.1.0" },
+  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } }
+}

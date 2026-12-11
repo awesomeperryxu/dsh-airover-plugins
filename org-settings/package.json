@@ -1,9 +1,9 @@
 {
-  "name": "@aipaddle-dsh/org",
+  "name": "dsh-airover-org-settings",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "AIPaddle-DSH 组织能力：当前成员身份、所属组织与角色",
+  "description": "Airover 组织设置：成员身份、角色与组织管理入口（L1）",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

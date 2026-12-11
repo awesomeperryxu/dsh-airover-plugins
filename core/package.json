@@ -1,0 +1,26 @@
+{
+  "name": "dsh-airover-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Airover 适配 SDK：身份、API 客户端与降级态，供其他 airover 插件共享",
+  "license": "Apache-2.0",
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "airover": { "kind": "core", "level": "L0" }
+}

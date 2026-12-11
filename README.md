@@ -10,11 +10,11 @@
 
 ## 安装
 
-从 [Releases](https://github.com/awesomeperryxu/dsh-airover-plugins/releases) 取 tarball 直接装（无需 npm 账号）：
+从 [Releases](https://github.com/awesomeperryxu/dsh-airover-plugins/releases) 对应的 tag 直接装（无需 npm 账号）：
 
 ```sh
-dsh plugin add https://github.com/awesomeperryxu/dsh-airover-plugins/releases/download/plugins-v0.1.0/dsh-airover-core-0.1.0.tgz
-dsh plugin add https://github.com/awesomeperryxu/dsh-airover-plugins/releases/download/plugins-v0.1.0/dsh-airover-billing-0.1.0.tgz
+dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/plugins-v0.1.0/dist/dsh-airover-core-0.1.0.tgz
+dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/plugins-v0.1.0/dist/dsh-airover-billing-0.1.0.tgz
 ```
 
 装完重启 DSH（`dsh --profile <profile>`），侧栏出现「用量账单」（接入网关后再出现「组织」）。

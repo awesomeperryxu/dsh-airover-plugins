@@ -19,6 +19,8 @@ dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plug
 
 装完重启 DSH（`dsh --profile <profile>`），侧栏出现「用量账单」（接入网关后再出现「组织」）。
 
+`dsh-airover-org-settings` 暂未公开发布，目前随 AIPaddle 租户镜像预装。
+
 ## 要求
 
 - DSH `>=0.2.2-rc.3 <0.3.0`（见各包 `engines.dsh`）

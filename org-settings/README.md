@@ -26,11 +26,12 @@ Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、
 
 ## 安装
 
-从 [Releases](https://github.com/awesomeperryxu/dsh-airover-plugins/releases) 对应 tag 的 `dist/` 直接装（无需 npm 账号）：
+暂未进入公开 Release（`plugins-v0.1.0` 只含 `dsh-airover-core` 与 `dsh-airover-billing`）。目前只有两种用法：
 
-```sh
-dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/<tag>/dist/dsh-airover-org-settings-0.1.0.tgz
-```
+- 企业面：随 AIPaddle 租户镜像预装，由组织授权决定是否加载；
+- 源码：从主仓 `plugins/org-settings` 直接 `dsh plugin add file:./plugins/org-settings`。
+
+公开发布后会在此补上位址（`https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/<tag>/dist/dsh-airover-org-settings-0.1.0.tgz`）。
 
 DSH 版本：`>=0.2.2-rc.3 <0.3.0`。
 

@@ -5,8 +5,8 @@
 ## 形态
 
 - 依赖 `dsh-airover-im`（peer，必需）与 `dsh-airover-core`（peer，软依赖）。
-- `apply` 里 `ctx.inject(['airoverIm', 'airover'])` 后注册适配器；不在本包内做任何 UI。
-- 凭据与同步设置仍在既有「企微接入」页（网关 `/__aipaddle/api/wecom/*`，由 `dsh-airover-org-settings` 提供界面）。
+- `apply` 里 `ctx.inject(['airoverIm', 'airover'])` 后注册适配器。
+- 客户端半 `client.js` 向组织中心注册「企微接入」子页（id `wecom`，仅 Admin 可见）：扫码登录配置与通讯录同步面板都在本包内，写网关既有的 `/__aipaddle/api/wecom/*`。未装 `dsh-airover-org-settings` 时子页不会被展示，其余功能不受影响。
 
 ## 能力（本期）
 

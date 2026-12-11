@@ -1,8 +1,8 @@
 {
   "name": "dsh-airover-wecom",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Airover 企业微信通道：通讯录同步、成员绑定、扫码登录，以及网关消息的成员会话 turn 路由（L2 厂商包）",
+  "description": "Airover 企业微信通道：通讯录同步、成员绑定、扫码登录、接入设置页，以及网关消息的成员会话 turn 路由（L2 厂商包）",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -28,16 +28,23 @@
     "index.js",
     "turn.js",
     "turn.d.ts",
+    "client.js",
     "cordis.patch.yml"
   ],
   "exports": {
     ".": "./index.js",
     "./turn": "./turn.js",
+    "./client": "./client.js",
     "./package.json": "./package.json"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
     }
   },
   "peerDependencies": {

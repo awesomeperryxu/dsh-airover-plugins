@@ -1,9 +1,19 @@
 {
   "name": "dsh-airover-org-settings",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Airover 组织设置：成员身份、角色与组织管理入口（L1）",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/org-settings"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "org"],
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale"],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -21,5 +31,6 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
-  }
+  },
+  "airover": { "kind": "business", "level": "L1" }
 }

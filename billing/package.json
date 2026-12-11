@@ -1,11 +1,19 @@
 {
   "name": "dsh-airover-billing",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Airover 用量账单与模型单价面板（L1：未接入 AIPaddle 时显示降级态）",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/billing"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH#readme",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "dsh-plugin", "airover", "aipaddle", "billing", "usage"],
   "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "client.js", "cordis.patch.yml"],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

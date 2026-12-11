@@ -1,6 +1,6 @@
 # dsh-airover-org-settings
 
-Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志、知识库、技能、MCP 服务、模型，以及网关开通时的项目空间、数字员工、审批与通知渠道。
+Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志、知识库、技能、MCP 服务，以及网关开通时的项目空间、数字员工、审批与通知渠道。
 
 ## 形态
 
@@ -18,7 +18,6 @@ Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、
 | 知识库 | `GET/POST/DELETE /__aipaddle/api/kb/documents…`、`POST /__aipaddle/api/kb/search` |
 | 技能 | `GET/POST/PUT/DELETE /__aipaddle/api/skills…` |
 | MCP | `GET/POST/PATCH/DELETE /__aipaddle/api/mcp…`（密钥只写不读） |
-| 模型 | `GET/PUT /__aipaddle/api/model`、`POST /__aipaddle/api/model/test` |
 | 项目空间 | `GET/POST/PATCH/DELETE /__aipaddle/api/projects…`、`/milestones…` |
 | 数字员工 / 审批 | `/__aipaddle/api/agents…`、`/__aipaddle/api/approvals/{id}/{verb}` |
 | 通知渠道 | `/__aipaddle/api/notify/channels…`、`/__aipaddle/api/notify/deliveries…` |

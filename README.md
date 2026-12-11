@@ -6,7 +6,8 @@
 |---|---|---|
 | [`dsh-airover-core`](./core) | L0 | Airover 适配 SDK：身份、网关 API 客户端、降级态、i18n 与格式化；其他包软依赖它，缺失时各自内联 fallback |
 | [`dsh-airover-billing`](./billing) | L1 | 侧栏「用量账单」面板：按月用量、CSV 导出、模型单价；未接网关时显示降级态 |
-| [`dsh-airover-org-settings`](./org-settings) | L1 | 侧栏「组织」入口：成员、审计日志、知识库、技能、MCP 服务、模型与项目空间，以及智能体工具 `kb_search` |
+| [`dsh-airover-org-settings`](./org-settings) | L1 | 侧栏「组织」入口：成员、审计日志、知识库、技能、MCP 服务与项目空间，以及智能体工具 `kb_search`（模型页自 0.2.0 起迁至 finops） |
+| [`dsh-airover-finops`](./finops) | L1 | 组织「模型服务」子页：自有模型端点、参数与连通性测试 |
 | [`dsh-airover-im`](./im) | L1 | IM 通道抽象层：适配器注册表、`im_channel_status`/`im_sync_org`/`im_send_message` 三个工具、侧栏「IM 通道」面板 |
 | [`dsh-airover-wecom`](./wecom) | L2 | 企业微信通道：通讯录同步、成员绑定、扫码登录 |
 | [`dsh-airover-dingtalk`](./dingtalk) | L2 | 钉钉通道（骨架：仅注册适配器，能力未实现） |
@@ -38,7 +39,7 @@ dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plug
 
 装完重启 DSH（`dsh --profile <profile>`），侧栏出现「用量账单」（接入网关后再出现「组织」与「IM 通道」）。
 
-`dsh-airover-org-settings` 暂未公开发布，目前随 AIPaddle 租户镜像预装。
+`dsh-airover-org-settings` 暂未公开发布，目前随 AIPaddle 租户镜像预装。`dsh-airover-finops` 的「模型服务」子页挂在组织中心里，需同时装 `dsh-airover-org-settings` 才会显示。
 
 ## 要求
 

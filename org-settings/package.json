@@ -1,8 +1,8 @@
 {
   "name": "dsh-airover-org-settings",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Airover 组织设置：成员身份、角色与组织管理入口（L1）",
+  "description": "Airover 组织设置：成员身份、角色与组织管理入口（L1）；模型页自 0.2.0 起迁至 dsh-airover-finops",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

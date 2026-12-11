@@ -26,8 +26,10 @@ Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、
 
 ## 安装
 
+从 [Releases](https://github.com/awesomeperryxu/dsh-airover-plugins/releases) 对应 tag 的 `dist/` 直接装（无需 npm 账号）：
+
 ```sh
-dsh plugin add dsh-airover-org-settings
+dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/<tag>/dist/dsh-airover-org-settings-0.1.0.tgz
 ```
 
 DSH 版本：`>=0.2.2-rc.3 <0.3.0`。

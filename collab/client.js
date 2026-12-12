@@ -1,0 +1,1579 @@
+// 浏览器半（ADR-0014 / ADR-0015 / ADR-0016）：协作五页——任务、项目、工作流、Copilot、通知。
+// 五页以弹窗子页注册进管理中心「更多」；页面只渲染裸内容，遮罩、标题栏与 Escape 关闭整页由壳负责。
+// 工作流页的编辑 / 运行 / 触发器是页内状态：Escape 先回列表，再按一次才由壳关整页。
+window.__ModuleLoader__.load({
+  id: 'dsh-airover-collab',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const NS = 'airover-collab'
+    let core = null
+    try { core = require('dsh-airover-core') } catch { core = null }
+
+    const zh = {
+  "col.action": "操作",
+  "you": "（我）",
+  "close": "关闭",
+  "saving": "正在保存…",
+  "saved": "已保存",
+  "tk.heading": "团队任务板",
+  "tk.subtitle": "组织共享的任务。成员与数字员工都能接活；数字员工在自己的会话里也能取任务、建单、改状态。",
+  "tk.scope.all": "全部",
+  "tk.scope.mine": "我的",
+  "tk.scope.open": "待认领",
+  "tk.new": "新建任务",
+  "tk.empty": "任务板还是空的",
+  "tk.error": "任务加载失败",
+  "tk.col.title": "任务",
+  "tk.col.assignee": "负责人",
+  "tk.col.priority": "优先级",
+  "tk.col.due": "截止",
+  "tk.col.status": "状态",
+  "tk.col.action": "操作",
+  "tk.pri.low": "低",
+  "tk.pri.normal": "普通",
+  "tk.pri.high": "高",
+  "tk.st.todo": "待办",
+  "tk.st.doing": "进行中",
+  "tk.st.done": "已完成",
+  "tk.unassigned": "未认领",
+  "tk.agentTag": "数字员工",
+  "tk.self": "我",
+  "tk.leaveOpen": "留空等认领",
+  "tk.groupMembers": "成员",
+  "tk.groupAgents": "数字员工",
+  "tk.ph.title": "任务标题：一句话说清要做什么",
+  "tk.ph.detail": "说明（可选）：步骤、验收标准",
+  "tk.save": "创建任务",
+  "tk.saveEdit": "保存",
+  "tk.edit": "编辑",
+  "tk.delete": "删除",
+  "tk.confirmDelete": "确定删除这个任务？",
+  "tk.run": "让数字员工执行",
+  "tk.run.again": "重新执行",
+  "tk.run.queued": "已提交执行，跑完这里会显示结果",
+  "tk.run.last": "最近执行",
+  "tk.run.wait": "结果（跑完自动刷新）",
+  "tk.run.output": "结果与说明",
+  "tk.run.st.queued": "排队中",
+  "tk.run.st.running": "执行中",
+  "tk.run.st.succeeded": "成功",
+  "tk.run.st.failed": "失败",
+  "tk.run.st.skipped": "已跳过",
+  "pm.heading": "项目视图",
+  "pm.subtitle": "把任务组织成项目：负责人、起止日期、里程碑；健康度与周报按确定规则自动算。",
+  "pm.readonly": "本组织共享项目视图；修改项目需要是创建者、负责人或管理员。",
+  "pm.new": "新建项目",
+  "pm.empty": "还没有项目",
+  "pm.error": "项目加载失败",
+  "pm.col.name": "项目",
+  "pm.col.owner": "负责人",
+  "pm.col.health": "健康度",
+  "pm.col.tasks": "任务",
+  "pm.col.ms": "里程碑",
+  "pm.col.due": "截止",
+  "pm.col.action": "操作",
+  "pm.state.on_track": "正常",
+  "pm.state.at_risk": "有风险",
+  "pm.state.overdue": "已延期",
+  "pm.state.archived": "已归档",
+  "pm.daysLeft": "距截止 {n} 天",
+  "pm.overdueDays": "已超期 {n} 天",
+  "pm.noDue": "未设截止",
+  "pm.noOwner": "未指派",
+  "pm.progress": "{done}/{total} 完成",
+  "pm.open": "打开",
+  "pm.back": "返回列表",
+  "pm.edit": "编辑",
+  "pm.archive": "归档",
+  "pm.unarchive": "取消归档",
+  "pm.delete": "删除",
+  "pm.confirmDelete": "确定删除这个项目？项目下的任务不会被删除，只会解除关联。",
+  "pm.name": "项目名称",
+  "pm.desc": "项目说明（可选）",
+  "pm.owner": "负责人",
+  "pm.start": "开始日期",
+  "pm.due": "截止日期",
+  "pm.status": "项目状态",
+  "pm.leaveOwner": "暂不指派",
+  "pm.save": "保存",
+  "pm.saveNew": "创建项目",
+  "pm.cancel": "取消",
+  "pm.ms.add": "添加里程碑",
+  "pm.ms.title": "里程碑名称（如：需求评审完成）",
+  "pm.ms.due": "目标日期",
+  "pm.ms.empty": "还没有里程碑",
+  "pm.ms.toggle": "切换完成状态",
+  "pm.ms.delete": "删除里程碑",
+  "pm.ms.confirmDelete": "删除这个里程碑？",
+  "pm.ms.st.open": "未完成",
+  "pm.ms.st.done": "已完成",
+  "pm.tasks": "项目任务",
+  "pm.tasks.empty": "这个项目还没有任务",
+  "pm.tasks.hint": "在任务板新建任务时选「所属项目」即可归入。",
+  "pm.report": "项目周报",
+  "pm.copy": "复制周报",
+  "pm.copied": "已复制",
+  "pm.project": "所属项目",
+  "pm.noProject": "不归入项目",
+  "wf.title": "组织工作流",
+  "wf.subtitle": "用画布把开始、模型、条件与结束串起来；由网关执行，运行轨迹与模型用量都会入库。",
+  "wf.readonly": "你可以运行已启用的工作流；新建、修改与删除由管理员或 AI 业务伙伴操作。",
+  "wf.new": "新建工作流",
+  "wf.empty": "还没有工作流",
+  "wf.error": "工作流加载失败",
+  "wf.col.name": "名称",
+  "wf.col.nodes": "节点",
+  "wf.col.status": "状态",
+  "wf.col.version": "版本",
+  "wf.col.by": "更新人",
+  "wf.col.last": "最近运行",
+  "wf.on": "已启用",
+  "wf.off": "已停用",
+  "wf.run": "运行",
+  "wf.edit": "编辑",
+  "wf.delete": "删除",
+  "wf.confirmDelete": "确定删除这个工作流？运行历史会一并删除。",
+  "wf.name": "名称（1–64 字）",
+  "wf.desc": "说明（可选）",
+  "wf.save": "保存",
+  "wf.back": "返回列表",
+  "wf.enabled": "启用",
+  "wf.add": "添加节点",
+  "wf.start": "开始",
+  "wf.model": "模型",
+  "wf.condition": "条件",
+  "wf.end": "结束",
+  "wf.true": "真",
+  "wf.false": "假",
+  "wf.link": "从这里连出",
+  "wf.linking": "点目标节点完成连线",
+  "wf.unlink": "取消连线",
+  "wf.delNode": "删除节点",
+  "wf.edges": "连线",
+  "wf.noEdges": "还没有连线",
+  "wf.hint": "点节点查看配置，拖动可改位置；条件节点有「真 / 假」两个出口。",
+  "wf.startHint": "运行输入会作为 {{input}} 与 {{text}} 进入后续节点。",
+  "wf.system": "系统提示（可选）",
+  "wf.prompt": "提示词（可用 {{input}} 最初输入、{{text}} 当前文本）",
+  "wf.op": "判断方式",
+  "wf.value": "比较内容",
+  "wf.template": "输出模板（默认 {{text}}）",
+  "wf.op.contains": "包含",
+  "wf.op.notContains": "不包含",
+  "wf.op.equals": "等于",
+  "wf.op.notEquals": "不等于",
+  "wf.runTitle": "运行「{name}」",
+  "wf.input": "运行输入",
+  "wf.runNow": "开始运行",
+  "wf.running": "运行中…（最长约 3 分钟）",
+  "wf.output": "输出",
+  "wf.steps": "步骤",
+  "wf.step.node": "节点",
+  "wf.step.type": "类型",
+  "wf.step.result": "结果",
+  "wf.step.tokens": "tokens",
+  "wf.ok": "成功",
+  "wf.failed": "失败",
+  "wf.ms": "耗时 {ms} ms",
+  "wf.history": "最近运行",
+  "wf.noHistory": "还没有运行记录",
+  "wf.badInput": "请输入运行内容",
+  "wf.triggers": "触发器",
+  "wf.triggersTitle": "「{name}」的触发器",
+  "wf.trgHint": "定时与 Webhook 都由网关执行，成员不在线、容器被回收也照常触发。",
+  "wf.trg.kind": "类型",
+  "wf.trg.cond": "条件",
+  "wf.trg.state": "状态",
+  "wf.trg.next": "下次运行",
+  "wf.trg.last": "最近触发",
+  "wf.trg.action": "操作",
+  "wf.trg.schedule": "定时",
+  "wf.trg.webhook": "Webhook",
+  "wf.trg.on": "已启用",
+  "wf.trg.off": "已停用",
+  "wf.trg.enable": "启用",
+  "wf.trg.disable": "停用",
+  "wf.trg.cron": "cron（分 时 日 月 周，东八区）",
+  "wf.trg.input": "定时输入（可选，默认「定时触发」）",
+  "wf.trg.create": "新建触发器",
+  "wf.trg.rotate": "重置令牌",
+  "wf.trg.delete": "删除",
+  "wf.trg.confirmDelete": "确定删除这个触发器？",
+  "wf.trg.empty": "还没有触发器",
+  "wf.trg.tokenOnce": "地址里的令牌只显示这一次，请立刻复制；丢了只能重置。Webhook 请求体可为纯文本或 {\"input\":\"…\"}。",
+  "wf.trg.copy": "复制",
+  "wf.trg.copied": "已复制",
+  "wf.trg.status.skipped": "工作流停用，已跳过",
+  "wf.trg.status.busy": "上一次还在运行",
+  "wf.trg.status.no_actor": "没有可用的执行人",
+  "wf.trg.status.cron_invalid": "cron 无效，已停用",
+  "wf.trg.webhookHint": "建好之后会给出一个一次性地址，外部系统 POST 它就能触发这个工作流。",
+  "cp.title": "Copilot 对外接口",
+  "cp.subtitle": "给外部系统（官网客服、企微机器人、ERP）签发调用令牌。外部凭令牌调用本组织 Copilot：用组织模型，自动检索组织知识库，用量计入账单、调用写审计。",
+  "cp.endpoint": "接口地址",
+  "cp.hint": "POST，请求头 Authorization: Bearer <令牌>；请求体 {\"question\":\"…\",\"history\":[…],\"useKb\":true}。面向服务端调用，未开跨域。",
+  "cp.name": "令牌名称（如：官网客服）",
+  "cp.create": "签发令牌",
+  "cp.freshTitle": "新令牌「{name}」",
+  "cp.tokenOnce": "令牌只显示这一次，请立刻复制；丢了只能重置。",
+  "cp.curlHint": "调用示例：",
+  "cp.col.name": "名称",
+  "cp.col.prefix": "令牌前缀",
+  "cp.col.state": "状态",
+  "cp.col.last": "最近使用",
+  "cp.never": "从未使用",
+  "cp.empty": "还没有令牌",
+  "cp.confirmDelete": "确定删除这个令牌？删除后调用方会立刻失效。",
+  "cp.error": "Copilot 令牌加载失败",
+  "cp.tryTitle": "试一句",
+  "cp.tryHint": "用你当前的账号试问一次，验证模型与知识库配置；不签发令牌也能用。",
+  "cp.tryQ": "输入一个问题",
+  "cp.tryRun": "试问",
+  "cp.needQ": "请先输入问题",
+  "cp.cites": "引用 {n} 篇资料",
+  "nd.title": "通知渠道",
+  "nd.subtitle": "审批待办、任务派发、触发器失败自动推送：邮件发到成员邮箱，企微发到群机器人。",
+  "nd.error": "通知渠道加载失败",
+  "nd.new": "新建渠道",
+  "nd.col.name": "名称",
+  "nd.col.kind": "类型",
+  "nd.col.events": "事件",
+  "nd.col.to": "收件人 / 主机",
+  "nd.col.state": "状态",
+  "nd.col.last": "最近发送",
+  "nd.kind.email": "邮件",
+  "nd.kind.wecom": "企微群机器人",
+  "nd.ev.approval.pending": "技能待审批",
+  "nd.ev.task.assigned": "任务派发",
+  "nd.ev.trigger.failed": "触发器失败",
+  "nd.name": "渠道名称（如：运维告警群）",
+  "nd.events": "通知事件",
+  "nd.members": "收件成员",
+  "nd.url": "群机器人 Webhook 地址",
+  "nd.urlHint": "群设置 → 群机器人 → 添加机器人 → 复制 Webhook 地址。地址加密存库，列表只显示主机名。",
+  "nd.save": "保存",
+  "nd.cancel": "取消",
+  "nd.edit": "编辑",
+  "nd.test": "试发",
+  "nd.testOk": "已发送，请到收件处确认",
+  "nd.empty": "还没有通知渠道。加一个后，相关事件会自动推送。",
+  "nd.needName": "请填写渠道名称",
+  "nd.needEvents": "至少选一个通知事件",
+  "nd.needMembers": "至少选一位收件成员",
+  "nd.needUrl": "请填写 Webhook 地址",
+  "nd.confirmDelete": "确定删除这个通知渠道？",
+  "nd.never": "从未发送",
+  "nd.host": "主机 {host}",
+  "nd.loadingMembers": "正在加载成员…",
+  "nd.hist.title": "发送记录",
+  "nd.hist.hint": "失败会自动重试，最多 3 回（1 / 5 / 15 分钟）；也可以点「重试」立刻再排一次。",
+  "nd.hist.refresh": "刷新",
+  "nd.hist.empty": "还没有发送记录",
+  "nd.hist.loadFailed": "发送记录加载失败",
+  "nd.hist.col.time": "时间",
+  "nd.hist.col.channel": "渠道",
+  "nd.hist.col.event": "事件",
+  "nd.hist.col.status": "状态",
+  "nd.hist.col.attempts": "次数",
+  "nd.hist.col.error": "错误",
+  "nd.hist.st.ok": "已发送",
+  "nd.hist.st.pending": "排队重试",
+  "nd.hist.st.error": "失败",
+  "nd.hist.retry": "重试",
+  "nd.hist.retryQueued": "已重新排队，约半分钟内发出",
+  "cancel": "取消",
+  "label.tasks": "任务",
+  "hint.tasks": "组织任务与数字员工派发",
+  "label.projects": "项目",
+  "hint.projects": "项目、里程碑与周报",
+  "label.workflows": "工作流",
+  "hint.workflows": "自动化画布、运行与触发器",
+  "label.copilot": "Copilot",
+  "hint.copilot": "对外问答接口与令牌",
+  "label.notify": "通知",
+  "hint.notify": "邮件与企微通知渠道"
+}
+    const en = {
+  "col.action": "Action",
+  "you": " (you)",
+  "close": "Close",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "tk.heading": "Team task board",
+  "tk.subtitle": "Tasks shared across the organization. Members and digital employees can take them; digital employees can also list, create and update tasks from their own sessions.",
+  "tk.scope.all": "All",
+  "tk.scope.mine": "Mine",
+  "tk.scope.open": "Unclaimed",
+  "tk.new": "New task",
+  "tk.empty": "No tasks yet",
+  "tk.error": "Could not load tasks",
+  "tk.col.title": "Task",
+  "tk.col.assignee": "Assignee",
+  "tk.col.priority": "Priority",
+  "tk.col.due": "Due",
+  "tk.col.status": "Status",
+  "tk.col.action": "Action",
+  "tk.pri.low": "Low",
+  "tk.pri.normal": "Normal",
+  "tk.pri.high": "High",
+  "tk.st.todo": "To do",
+  "tk.st.doing": "In progress",
+  "tk.st.done": "Done",
+  "tk.unassigned": "Unclaimed",
+  "tk.agentTag": "digital employee",
+  "tk.self": "Me",
+  "tk.leaveOpen": "Leave unclaimed",
+  "tk.groupMembers": "Members",
+  "tk.groupAgents": "Digital employees",
+  "tk.ph.title": "Task title: one line on what needs doing",
+  "tk.ph.detail": "Details (optional): steps, acceptance criteria",
+  "tk.save": "Create task",
+  "tk.saveEdit": "Save",
+  "tk.edit": "Edit",
+  "tk.delete": "Delete",
+  "tk.confirmDelete": "Delete this task?",
+  "tk.run": "Run as digital employee",
+  "tk.run.again": "Run again",
+  "tk.run.queued": "Run submitted; the result shows up here when it finishes",
+  "tk.run.last": "Last run",
+  "tk.run.wait": "Result (refreshes automatically)",
+  "tk.run.output": "Result and notes",
+  "tk.run.st.queued": "Queued",
+  "tk.run.st.running": "Running",
+  "tk.run.st.succeeded": "Succeeded",
+  "tk.run.st.failed": "Failed",
+  "tk.run.st.skipped": "Skipped",
+  "pm.heading": "Project view",
+  "pm.subtitle": "Group tasks into projects with an owner, dates and milestones; health and the weekly report are computed deterministically.",
+  "pm.readonly": "Projects are shared across the organization; only the creator, owner or an admin can edit one.",
+  "pm.new": "New project",
+  "pm.empty": "No projects yet",
+  "pm.error": "Could not load projects",
+  "pm.col.name": "Project",
+  "pm.col.owner": "Owner",
+  "pm.col.health": "Health",
+  "pm.col.tasks": "Tasks",
+  "pm.col.ms": "Milestones",
+  "pm.col.due": "Due",
+  "pm.col.action": "Action",
+  "pm.state.on_track": "On track",
+  "pm.state.at_risk": "At risk",
+  "pm.state.overdue": "Overdue",
+  "pm.state.archived": "Archived",
+  "pm.daysLeft": "{n} days left",
+  "pm.overdueDays": "{n} days overdue",
+  "pm.noDue": "No due date",
+  "pm.noOwner": "Unassigned",
+  "pm.progress": "{done}/{total} done",
+  "pm.open": "Open",
+  "pm.back": "Back to list",
+  "pm.edit": "Edit",
+  "pm.archive": "Archive",
+  "pm.unarchive": "Unarchive",
+  "pm.delete": "Delete",
+  "pm.confirmDelete": "Delete this project? Its tasks are kept and only unlinked.",
+  "pm.name": "Project name",
+  "pm.desc": "Description (optional)",
+  "pm.owner": "Owner",
+  "pm.start": "Start date",
+  "pm.due": "Due date",
+  "pm.status": "Status",
+  "pm.leaveOwner": "Leave unassigned",
+  "pm.save": "Save",
+  "pm.saveNew": "Create project",
+  "pm.cancel": "Cancel",
+  "pm.ms.add": "Add milestone",
+  "pm.ms.title": "Milestone name (e.g. design review passed)",
+  "pm.ms.due": "Target date",
+  "pm.ms.empty": "No milestones yet",
+  "pm.ms.toggle": "Toggle done",
+  "pm.ms.delete": "Delete milestone",
+  "pm.ms.confirmDelete": "Delete this milestone?",
+  "pm.ms.st.open": "Open",
+  "pm.ms.st.done": "Done",
+  "pm.tasks": "Project tasks",
+  "pm.tasks.empty": "No tasks in this project yet",
+  "pm.tasks.hint": "Pick the project when creating a task on the task board.",
+  "pm.report": "Weekly report",
+  "pm.copy": "Copy report",
+  "pm.copied": "Copied",
+  "pm.project": "Project",
+  "pm.noProject": "No project",
+  "wf.title": "Organization workflows",
+  "wf.subtitle": "Chain start, model, condition and end nodes on a canvas. The gateway runs them; every run and model call is recorded.",
+  "wf.readonly": "You can run enabled workflows. Admins and AI business partners create and edit them.",
+  "wf.new": "New workflow",
+  "wf.empty": "No workflows yet",
+  "wf.error": "Could not load workflows",
+  "wf.col.name": "Name",
+  "wf.col.nodes": "Nodes",
+  "wf.col.status": "Status",
+  "wf.col.version": "Version",
+  "wf.col.by": "Updated by",
+  "wf.col.last": "Last run",
+  "wf.on": "Enabled",
+  "wf.off": "Disabled",
+  "wf.run": "Run",
+  "wf.edit": "Edit",
+  "wf.delete": "Delete",
+  "wf.confirmDelete": "Delete this workflow? Its run history is deleted too.",
+  "wf.name": "Name (1–64 chars)",
+  "wf.desc": "Description (optional)",
+  "wf.save": "Save",
+  "wf.back": "Back to list",
+  "wf.enabled": "Enabled",
+  "wf.add": "Add node",
+  "wf.start": "Start",
+  "wf.model": "Model",
+  "wf.condition": "Condition",
+  "wf.end": "End",
+  "wf.true": "true",
+  "wf.false": "false",
+  "wf.link": "Connect from here",
+  "wf.linking": "Click the target node to connect",
+  "wf.unlink": "Cancel",
+  "wf.delNode": "Delete node",
+  "wf.edges": "Connections",
+  "wf.noEdges": "No connections yet",
+  "wf.hint": "Click a node to edit it; drag to move. Condition nodes have true / false exits.",
+  "wf.startHint": "The run input becomes {{input}} and {{text}} for downstream nodes.",
+  "wf.system": "System prompt (optional)",
+  "wf.prompt": "Prompt (use {{input}} for the original input, {{text}} for the current text)",
+  "wf.op": "Compare",
+  "wf.value": "Value",
+  "wf.template": "Output template (default {{text}})",
+  "wf.op.contains": "contains",
+  "wf.op.notContains": "does not contain",
+  "wf.op.equals": "equals",
+  "wf.op.notEquals": "does not equal",
+  "wf.runTitle": "Run “{name}”",
+  "wf.input": "Input",
+  "wf.runNow": "Run",
+  "wf.running": "Running… (up to ~3 minutes)",
+  "wf.output": "Output",
+  "wf.steps": "Steps",
+  "wf.step.node": "Node",
+  "wf.step.type": "Type",
+  "wf.step.result": "Result",
+  "wf.step.tokens": "tokens",
+  "wf.ok": "Succeeded",
+  "wf.failed": "Failed",
+  "wf.ms": "Took {ms} ms",
+  "wf.history": "Recent runs",
+  "wf.noHistory": "No runs yet",
+  "wf.badInput": "Enter some input",
+  "wf.triggers": "Triggers",
+  "wf.triggersTitle": "Triggers for “{name}”",
+  "wf.trgHint": "Schedules and webhooks run in the gateway, so they still fire while members are offline or containers are reclaimed.",
+  "wf.trg.kind": "Type",
+  "wf.trg.cond": "Rule",
+  "wf.trg.state": "State",
+  "wf.trg.next": "Next run",
+  "wf.trg.last": "Last fired",
+  "wf.trg.action": "Actions",
+  "wf.trg.schedule": "Schedule",
+  "wf.trg.webhook": "Webhook",
+  "wf.trg.on": "Enabled",
+  "wf.trg.off": "Disabled",
+  "wf.trg.enable": "Enable",
+  "wf.trg.disable": "Disable",
+  "wf.trg.cron": "cron (min hour day month weekday, UTC+8)",
+  "wf.trg.input": "Scheduled input (optional, defaults to “定时触发”)",
+  "wf.trg.create": "New trigger",
+  "wf.trg.rotate": "Rotate token",
+  "wf.trg.delete": "Delete",
+  "wf.trg.confirmDelete": "Delete this trigger?",
+  "wf.trg.empty": "No triggers yet",
+  "wf.trg.tokenOnce": "The token in this URL is shown only once — copy it now; if lost, rotate. Webhook body can be plain text or {\"input\":\"…\"}.",
+  "wf.trg.copy": "Copy",
+  "wf.trg.copied": "Copied",
+  "wf.trg.status.skipped": "Workflow disabled, skipped",
+  "wf.trg.status.busy": "Previous run still going",
+  "wf.trg.status.no_actor": "No eligible runner",
+  "wf.trg.status.cron_invalid": "Invalid cron, disabled",
+  "wf.trg.webhookHint": "Creating one returns a one-time URL; POST to it from any external system to run this workflow.",
+  "cp.title": "External Copilot API",
+  "cp.subtitle": "Issue tokens for external systems (website chat, WeCom bots, ERP). They call this org’s Copilot with the org model and knowledge base; usage is billed and every call is audited.",
+  "cp.endpoint": "Endpoint",
+  "cp.hint": "POST with Authorization: Bearer <token>; body {\"question\":\"…\",\"history\":[…],\"useKb\":true}. Server-to-server; CORS is not enabled.",
+  "cp.name": "Token name (e.g. website chat)",
+  "cp.create": "Issue token",
+  "cp.freshTitle": "New token “{name}”",
+  "cp.tokenOnce": "This token is shown only once — copy it now; if lost, rotate.",
+  "cp.curlHint": "Example:",
+  "cp.col.name": "Name",
+  "cp.col.prefix": "Prefix",
+  "cp.col.state": "State",
+  "cp.col.last": "Last used",
+  "cp.never": "Never",
+  "cp.empty": "No tokens yet",
+  "cp.confirmDelete": "Delete this token? Callers with it will stop working immediately.",
+  "cp.error": "Could not load Copilot tokens",
+  "cp.tryTitle": "Try it",
+  "cp.tryHint": "Ask one question as yourself to verify model and knowledge-base settings; no token needed.",
+  "cp.tryQ": "Ask a question",
+  "cp.tryRun": "Ask",
+  "cp.needQ": "Enter a question first",
+  "cp.cites": "{n} source(s) cited",
+  "nd.title": "Notification channels",
+  "nd.subtitle": "Push approval requests, task assignments and trigger failures to member email or a WeCom group bot.",
+  "nd.error": "Could not load notification channels",
+  "nd.new": "New channel",
+  "nd.col.name": "Name",
+  "nd.col.kind": "Type",
+  "nd.col.events": "Events",
+  "nd.col.to": "Recipients / host",
+  "nd.col.state": "State",
+  "nd.col.last": "Last sent",
+  "nd.kind.email": "Email",
+  "nd.kind.wecom": "WeCom group bot",
+  "nd.ev.approval.pending": "Approval pending",
+  "nd.ev.task.assigned": "Task assigned",
+  "nd.ev.trigger.failed": "Trigger failed",
+  "nd.name": "Channel name (e.g. ops alerts)",
+  "nd.events": "Events",
+  "nd.members": "Recipients",
+  "nd.url": "Group bot webhook URL",
+  "nd.urlHint": "Group settings → Group bots → Add → copy the webhook URL. Stored encrypted; the list shows only the host.",
+  "nd.save": "Save",
+  "nd.cancel": "Cancel",
+  "nd.edit": "Edit",
+  "nd.test": "Send test",
+  "nd.testOk": "Sent — check the receiving side",
+  "nd.empty": "No channels yet. Add one and matching events will be pushed automatically.",
+  "nd.needName": "Name the channel",
+  "nd.needEvents": "Pick at least one event",
+  "nd.needMembers": "Pick at least one recipient",
+  "nd.needUrl": "Enter the webhook URL",
+  "nd.confirmDelete": "Delete this channel?",
+  "nd.never": "Never",
+  "nd.host": "Host {host}",
+  "nd.loadingMembers": "Loading members…",
+  "nd.hist.title": "Delivery history",
+  "nd.hist.hint": "Failed sends retry automatically up to 3 times (1 / 5 / 15 min); use “Retry” to queue one immediately.",
+  "nd.hist.refresh": "Refresh",
+  "nd.hist.empty": "No deliveries yet",
+  "nd.hist.loadFailed": "Could not load delivery history",
+  "nd.hist.col.time": "Time",
+  "nd.hist.col.channel": "Channel",
+  "nd.hist.col.event": "Event",
+  "nd.hist.col.status": "Status",
+  "nd.hist.col.attempts": "Tries",
+  "nd.hist.col.error": "Error",
+  "nd.hist.st.ok": "Sent",
+  "nd.hist.st.pending": "Queued",
+  "nd.hist.st.error": "Failed",
+  "nd.hist.retry": "Retry",
+  "nd.hist.retryQueued": "Queued again — sends within half a minute",
+  "cancel": "Cancel",
+  "label.tasks": "Tasks",
+  "hint.tasks": "Org tasks and digital-employee dispatch",
+  "label.projects": "Projects",
+  "hint.projects": "Projects, milestones and reports",
+  "label.workflows": "Workflows",
+  "hint.workflows": "Automation canvas, runs and triggers",
+  "label.copilot": "Copilot",
+  "hint.copilot": "External ask endpoint and tokens",
+  "label.notify": "Notifications",
+  "hint.notify": "Email and WeCom notification channels"
+}
+
+    // core 缺失时的等价实现：只为让本包单独装上也不崩。
+    const fallback = (() => {
+      class AiroverUnavailable extends Error {
+        constructor(message = '未接入 AIPaddle') { super(message); this.name = 'AiroverUnavailable'; this.code = 'AIROVER_UNAVAILABLE' }
+      }
+      async function api(method, path, body) {
+        let r
+        try {
+          r = await fetch(path, {
+            method, cache: 'no-store',
+            headers: body ? { 'content-type': 'application/json', 'x-aipaddle-csrf': '1' } : { 'x-aipaddle-csrf': '1' },
+            body: body ? JSON.stringify(body) : undefined,
+          })
+        } catch (e) { throw new AiroverUnavailable(`网络不可达：${e.message}`) }
+        const type = r.headers.get('content-type') ?? ''
+        if (!type.includes('application/json')) throw new AiroverUnavailable(`网关未接入（HTTP ${r.status}）`)
+        const data = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(data.error || String(r.status))
+        return data
+      }
+      function bindLocale(ctx, ns, dicts) {
+        ctx.effect(() => ctx.locale.register(ns, dicts), `${ns}: dictionaries`)
+        return ctx.locale.bind(ns)
+      }
+      return { AiroverUnavailable, api, bindLocale }
+    })()
+
+    const ai = core ?? fallback
+    const api = ai.api
+    const fmtAt = iso => iso ? new Date(iso).toLocaleString() : '—'
+
+    // 只带五页内容用到的规则；不含壳的 .apd-m-mask / .apd-m-dialog / .apd-m-head / .apd-s-*，
+    // 避免覆盖管理中心对话框的固定宽度与 max-height。
+    const STYLES = `
+.apd-org-primary { padding: 5px 12px; border-radius: 8px; border: 0; background: var(--dsw-alias-button-primary-fill, #0071df); color: #fff; font: inherit; cursor: pointer; }
+.apd-org-logout { margin-top: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.apd-m-table { width: 100%; border-collapse: collapse; }
+.apd-m-table th { text-align: left; font-weight: 400; color: var(--dsw-alias-label-secondary); padding: 8px; border-bottom: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-m-table td { padding: 10px 8px; border-bottom: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.12)); vertical-align: middle; }
+.apd-m-table select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-m-off { color: var(--dsw-alias-label-secondary); }
+.apd-m-msg { margin-top: 12px; font-size: 12px; }
+.apd-m-msg[data-kind=error] { color: #ef4444; }
+.apd-u-num { text-align: right; font-variant-numeric: tabular-nums; }
+.apd-u-bar { display: flex; gap: 8px; align-items: center; }
+.apd-u-bar select, .apd-u-bar a { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; text-decoration: none; }
+.apd-u-h3 { margin: 24px 0 8px; font-size: 14px; font-weight: 500; }
+.apd-sk-form { display: grid; gap: 10px; margin-top: 20px; padding: 16px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+.apd-sk-form input, .apd-sk-form textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-sk-form textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; }
+.apd-wf-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.apd-wf-bar input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-wf-canvas { position: relative; overflow: auto; height: 440px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.25)); background-color: var(--dsw-alias-bg-base, #fff); background-image: radial-gradient(var(--dsw-alias-border-primary, rgba(127,127,127,.28)) 1px, transparent 1px); background-size: 16px 16px; }
+.apd-wf-inner { position: relative; }
+.apd-wf-node { position: absolute; width: 168px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: var(--dsw-alias-bg-base, #fff); font-size: 12px; cursor: grab; user-select: none; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.apd-wf-node[data-sel=true] { border-color: var(--apd-accent, #0091ff); box-shadow: 0 0 0 2px rgba(0,145,255,.35); }
+.apd-wf-node b { display: block; font-weight: 500; margin-bottom: 2px; }
+.apd-wf-node span { color: var(--dsw-alias-label-secondary); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apd-wf-port { position: absolute; right: -10px; top: 10px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.45)); background: var(--dsw-alias-bg-base, #fff); color: inherit; font-size: 10px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.apd-wf-port[data-when=false] { top: 36px; }
+.apd-wf-port[data-on=true] { background: var(--dsw-alias-button-primary-fill, #0071df); color: #fff; border-color: var(--dsw-alias-button-primary-fill, #0071df); }
+.apd-wf-edges { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.apd-wf-edges li { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-wf-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 16px; }
+.apd-wf-panel { padding: 12px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); display: grid; gap: 8px; align-content: start; }
+.apd-wf-panel h3 { margin: 0; font-size: 13px; font-weight: 500; }
+.apd-wf-panel label { display: grid; gap: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.apd-wf-panel input, .apd-wf-panel select, .apd-wf-panel textarea { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; color: inherit; font: inherit; }
+.apd-wf-panel textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.apd-wf-out { white-space: pre-wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); max-height: 260px; overflow: auto; }
+.apd-pm-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); }
+.apd-pm-badge[data-state=on_track] { color: var(--dsw-alias-state-success-primary, #15803d); }
+.apd-pm-badge[data-state=at_risk] { color: var(--dsw-alias-state-warn-primary, #b45309); }
+.apd-pm-badge[data-state=overdue] { color: var(--dsw-alias-state-error-primary, #b91c1c); }
+.apd-pm-badge[data-state=archived] { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-primary, rgba(127,127,127,.35)); background: transparent; }
+.apd-pm-report { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.7; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); margin: 0; }
+.apd-pm-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.apd-pm-block { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.2)); }
+@media (max-width: 720px) {
+  .apd-m-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .apd-wf-grid, .apd-pm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+`
+
+    /** 组织身份是异步的：取到前以空身份渲染（只读），取到后再渲染可编辑按钮。 */
+    function MeGate(props) {
+      const [me, setMe] = React.useState(null)
+      React.useEffect(() => {
+        let on = true
+        Promise.resolve(props.org && props.org.me ? props.org.me() : null)
+          .then(m => { if (on) setMe(m ?? {}) })
+          .catch(() => { if (on) setMe({}) })
+        return () => { on = false }
+      }, [props.org])
+      return h(props.page, { t: props.t, me: me ?? {} })
+    }
+
+    const TASK_STATUSES = ['todo', 'doing', 'done']
+    const TASK_PRIORITIES = ['low', 'normal', 'high']
+
+    /** 负责人下拉值：self=我（仅新建）、none=留空等认领、u:<id>=成员、a:<id>=数字员工。 */
+    function TasksPage(props) {
+      const t = props.t
+      const me = props.me
+      const [data, setData] = React.useState(null)
+      const [scope, setScope] = React.useState('all')
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const [projects, setProjects] = React.useState([])
+      const [runs, setRuns] = React.useState({})
+      const load = React.useCallback(() => api('GET', `/__aipaddle/api/tasks?scope=${scope}`).then(setData).catch(e => setMsg({ kind: 'error', text: `${t('tk.error')}：${e.message}` })), [scope])
+      React.useEffect(() => { load() }, [load])
+      // 只看派给数字员工的任务的执行记录：其余任务没有 run，问了也白问
+      const loadRuns = React.useCallback(tasks => {
+        const ids = tasks.filter(x => x.assignee && x.assignee.kind === 'agent').map(x => x.id)
+        Promise.all(ids.map(id => api('GET', `/__aipaddle/api/tasks/${id}/runs`).then(d => [id, d.runs ?? []]).catch(() => [id, []])))
+          .then(pairs => { const m = {}; for (const [id, rs] of pairs) m[id] = rs; setRuns(m) })
+      }, [])
+      React.useEffect(() => { if (data) loadRuns(data.tasks) }, [data, loadRuns])
+      // 有 run 在跑就刷新，停在终态就停表
+      React.useEffect(() => {
+        if (!data) return
+        const active = Object.values(runs).some(rs => rs.some(r => r.status === 'queued' || r.status === 'running'))
+        if (!active) return
+        const timer = setInterval(() => loadRuns(data.tasks), 8000)
+        return () => clearInterval(timer)
+      }, [runs, data, loadRuns])
+      React.useEffect(() => { api('GET', '/__aipaddle/api/projects').then(d => setProjects(d.projects ?? [])).catch(() => {}) }, [])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); setForm(null); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const newForm = () => setForm({ title: '', detail: '', priority: 'normal', dueAt: '', assignee: 'self', project: '' })
+      const editForm = task => {
+        const assignee = task.assignee ? `${task.assignee.kind === 'agent' ? 'a' : 'u'}:${task.assignee.id}` : 'none'
+        setForm({
+          id: task.id, title: task.title, detail: task.detail, priority: task.priority,
+          dueAt: task.dueAt ? task.dueAt.slice(0, 10) : '',
+          assignee, initialAssignee: assignee, project: task.project?.id ?? '',
+        })
+      }
+      const save = e => {
+        e.preventDefault()
+        const body = { title: form.title, detail: form.detail, priority: form.priority, dueAt: form.dueAt || null, projectId: form.project || null }
+        if (form.assignee === 'none') { body.assigneeUserId = null; body.assigneeAgentId = null }
+        else if (form.assignee === 'self') { if (form.id) body.assigneeUserId = me.userId }
+        else {
+          const [kind, id] = form.assignee.split(':')
+          if (kind === 'a') body.assigneeAgentId = id
+          else body.assigneeUserId = id
+        }
+        // 没改负责人就不发这两个字段，避免无谓的改派审计
+        if (form.id && form.assignee === form.initialAssignee) { delete body.assigneeUserId; delete body.assigneeAgentId }
+        act(form.id ? api('PATCH', `/__aipaddle/api/tasks/${form.id}`, body) : api('POST', '/__aipaddle/api/tasks', body))
+      }
+      const canEdit = task => me.role === 'Admin' || task.creator.id === me.userId || (task.assignee && task.assignee.kind === 'user' && task.assignee.id === me.userId)
+      const canRun = task => task.assignee && task.assignee.kind === 'agent' && canEdit(task)
+      const runNow = task => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/tasks/${task.id}/run`)
+          .then(() => { setMsg({ kind: 'info', text: t('tk.run.queued') }); return loadRuns(data.tasks) })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const runLine = task => {
+        const rs = runs[task.id]
+        const last = rs && rs[0]
+        if (!last) return null
+        return h('div', { className: 'apd-m-off', style: { marginTop: 4 }, 'data-testid': `task-run-${task.title}` },
+          `${t('tk.run.last')}：${t(`tk.run.st.${last.status}`)}${last.reason ? ` — ${last.reason}` : ''}`,
+          last.output ? h('details', { style: { marginTop: 2 } },
+            h('summary', null, t('tk.run.output')),
+            h('pre', { style: { whiteSpace: 'pre-wrap', margin: '4px 0 0', fontSize: 12 } }, last.output)) : null)
+      }
+      const canDelete = task => me.role === 'Admin' || task.creator.id === me.userId
+      const assigneeLabel = a => a ? `${a.name}${a.kind === 'agent' ? `（${t('tk.agentTag')}）` : ''}` : t('tk.unassigned')
+      const people = data?.assignees ?? []
+      const members = people.filter(p => p.kind === 'user')
+      const bots = people.filter(p => p.kind === 'agent')
+      const options = [
+        h('option', { key: 'self', value: 'self' }, t('tk.self')),
+        h('option', { key: 'none', value: 'none' }, t('tk.leaveOpen')),
+        h('optgroup', { key: 'u', label: t('tk.groupMembers') }, members.map(p => h('option', { key: `u:${p.id}`, value: `u:${p.id}` }, p.name))),
+        bots.length ? h('optgroup', { key: 'a', label: t('tk.groupAgents') }, bots.map(p => h('option', { key: `a:${p.id}`, value: `a:${p.id}` }, p.name))) : null,
+      ]
+      return h('div', { 'data-testid': 'aipaddle-tasks-dialog' },
+        h('style', null, STYLES),
+        h('p', { className: 'apd-m-off', style: { margin: '0 0 12px' } }, t('tk.subtitle')),
+        h('div', { className: 'apd-u-bar', style: { marginBottom: 12 } },
+          ['all', 'mine', 'open'].map(s => h('button', {
+            key: s, type: 'button', className: scope === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 },
+            'data-testid': `aipaddle-tasks-scope-${s}`, onClick: () => setScope(s),
+          }, t(`tk.scope.${s}`))),
+          h('span', { style: { flex: 1 } }),
+          h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-tasks-new', onClick: newForm }, t('tk.new'))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['title', 'assignee', 'priority', 'due', 'status', 'action'].map(k => h('th', { key: k }, t(`tk.col.${k}`))))),
+          h('tbody', null, (data?.tasks ?? []).map(task => h('tr', { key: task.id, 'data-testid': `task-row-${task.title}` },
+          h('td', null,
+            h('div', { style: { fontWeight: 500 } }, task.title),
+            task.project ? h('div', { className: 'apd-m-off', style: { marginTop: 2 } }, `${t('pm.project')}：${task.project.name}`) : null,
+            task.detail ? h('div', { className: 'apd-m-off', style: { whiteSpace: 'pre-wrap', marginTop: 4 } }, task.detail) : null,
+            runLine(task)),
+          h('td', { className: task.assignee ? '' : 'apd-m-off' }, assigneeLabel(task.assignee)),
+          h('td', { className: task.priority === 'high' ? '' : 'apd-m-off' }, t(`tk.pri.${task.priority}`)),
+          h('td', { className: 'apd-m-off' }, task.dueAt ? task.dueAt.slice(0, 10) : '—'),
+          h('td', null, h('div', { className: 'apd-u-bar' }, TASK_STATUSES.map(s => h('button', {
+            key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
+            'data-testid': `task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
+            onClick: () => { if (task.status !== s) act(api('PATCH', `/__aipaddle/api/tasks/${task.id}`, { status: s })) },
+          }, t(`tk.st.${s}`))))),
+          h('td', null, h('div', { className: 'apd-u-bar' },
+            canRun(task) ? h('button', {
+              type: 'button', className: 'apd-org-primary', style: { marginTop: 0 }, 'data-testid': `task-run-go-${task.title}`,
+              onClick: () => runNow(task),
+            }, runs[task.id] && runs[task.id].length ? t('tk.run.again') : t('tk.run')) : null,
+            canEdit(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(task) }, t('tk.edit')) : null,
+            canDelete(task) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => { if (window.confirm(t('tk.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/tasks/${task.id}`)) } }, t('tk.delete')) : null)))))),
+        data && data.tasks.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('tk.empty')) : null,
+        form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-tasks-form' },
+          h('input', { required: true, placeholder: t('tk.ph.title'), 'aria-label': t('tk.ph.title'), value: form.title, maxLength: 100, onChange: e => setForm({ ...form, title: e.target.value }) }),
+          h('textarea', { placeholder: t('tk.ph.detail'), 'aria-label': t('tk.ph.detail'), value: form.detail, maxLength: 4000, style: { minHeight: 80 }, onChange: e => setForm({ ...form, detail: e.target.value }) }),
+          h('div', { className: 'apd-u-bar' },
+            h('select', { 'aria-label': t('tk.col.assignee'), value: form.assignee, onChange: e => setForm({ ...form, assignee: e.target.value }) }, options),
+            h('select', { 'aria-label': t('tk.col.priority'), value: form.priority, onChange: e => setForm({ ...form, priority: e.target.value }) }, TASK_PRIORITIES.map(p => h('option', { key: p, value: p }, t(`tk.pri.${p}`)))),
+            h('input', { type: 'date', 'aria-label': t('tk.col.due'), value: form.dueAt, onChange: e => setForm({ ...form, dueAt: e.target.value }) }),
+            h('select', { 'aria-label': t('pm.project'), value: form.project, onChange: e => setForm({ ...form, project: e.target.value }) },
+              h('option', { value: '' }, t('pm.noProject')),
+              projects.map(p => h('option', { key: p.id, value: p.id }, p.name)))),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'submit', className: 'apd-org-primary' }, t(form.id ? 'tk.saveEdit' : 'tk.save')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('cancel')))) : null)
+    }
+
+    function ProjectsPage(props) {
+      const t = props.t
+      const me = props.me
+      const [data, setData] = React.useState(null)
+      const [detail, setDetail] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const [msForm, setMsForm] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/projects').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('pm.error')}：${e.message}` })), [])
+      const open = React.useCallback(id => api('GET', `/__aipaddle/api/projects/${id}`).then(setDetail).catch(e => setMsg({ kind: 'error', text: e.message })), [])
+      React.useEffect(() => { load() }, [load])
+      const act = (p, after) => {
+        setMsg({ kind: 'info', text: t('saving') })
+        p.then(r => { setMsg({ kind: 'info', text: t('saved') }); return after ? after(r) : null }).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const pid = detail?.project.id
+      const reloadDetail = () => pid ? open(pid).then(load) : load()
+      const canEdit = p => me.role === 'Admin' || p.creator.id === me.userId || (p.owner && p.owner.id === me.userId)
+      const canDelete = p => me.role === 'Admin' || p.creator.id === me.userId
+      const badge = (name, health) => h('span', { className: 'apd-pm-badge', 'data-state': health.state, 'data-testid': `pm-health-${name}` }, t(`pm.state.${health.state}`))
+      const dueText = p => p.health.daysLeft === null ? t('pm.noDue')
+        : p.health.daysLeft < 0 ? t('pm.overdueDays').replace('{n}', String(-p.health.daysLeft))
+          : t('pm.daysLeft').replace('{n}', String(p.health.daysLeft))
+      const progress = c => t('pm.progress').replace('{done}', String(c.tasksDone)).replace('{total}', String(c.tasksTotal))
+
+      const newForm = () => setForm({ name: '', description: '', ownerUserId: me.userId, startDate: '', dueDate: '', status: 'active' })
+      const editForm = p => setForm({
+        id: p.id, name: p.name, description: p.description, ownerUserId: p.owner?.id ?? '',
+        startDate: p.startDate ?? '', dueDate: p.dueDate ?? '', status: p.status,
+      })
+      const saveProject = e => {
+        e.preventDefault()
+        const body = { name: form.name, description: form.description, startDate: form.startDate || null, dueDate: form.dueDate || null, ownerUserId: form.ownerUserId || null }
+        if (form.id) body.status = form.status
+        act(form.id ? api('PATCH', `/__aipaddle/api/projects/${form.id}`, body) : api('POST', '/__aipaddle/api/projects', body), () => {
+          setForm(null)
+          return form.id ? reloadDetail() : load()
+        })
+      }
+      const addMilestone = e => {
+        e.preventDefault()
+        act(api('POST', `/__aipaddle/api/projects/${pid}/milestones`, { title: msForm.title, dueDate: msForm.dueDate || null }), () => { setMsForm(null); return reloadDetail() })
+      }
+      const toggleMilestone = m => act(api('PATCH', `/__aipaddle/api/milestones/${m.id}`, { status: m.status === 'done' ? 'open' : 'done' }), reloadDetail)
+      const removeMilestone = m => { if (window.confirm(t('pm.ms.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/milestones/${m.id}`), reloadDetail) }
+      const setTaskStatus = (task, s) => act(api('PATCH', `/__aipaddle/api/tasks/${task.id}`, { status: s }), reloadDetail)
+      const removeProject = p => {
+        if (!window.confirm(t('pm.confirmDelete'))) return
+        act(api('DELETE', `/__aipaddle/api/projects/${p.id}`), () => { setDetail(null); return load() })
+      }
+      const archive = p => act(api('PATCH', `/__aipaddle/api/projects/${p.id}`, { status: p.status === 'archived' ? 'active' : 'archived' }), reloadDetail)
+      const copyReport = () => {
+        navigator.clipboard?.writeText(detail.report).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }).catch(() => setMsg({ kind: 'error', text: t('pm.copy') }))
+      }
+
+      const ownerOptions = [
+        h('option', { key: 'none', value: '' }, t('pm.leaveOwner')),
+        (data?.owners ?? []).map(o => h('option', { key: o.id, value: o.id }, o.name)),
+      ]
+      const projectForm = form ? h('form', { className: 'apd-sk-form', onSubmit: saveProject, 'data-testid': 'aipaddle-projects-form' },
+        h('input', { required: true, placeholder: t('pm.name'), 'aria-label': t('pm.name'), value: form.name, maxLength: 60, onChange: e => setForm({ ...form, name: e.target.value }) }),
+        h('textarea', { placeholder: t('pm.desc'), 'aria-label': t('pm.desc'), value: form.description, maxLength: 2000, style: { minHeight: 70 }, onChange: e => setForm({ ...form, description: e.target.value }) }),
+        h('div', { className: 'apd-u-bar' },
+          h('select', { 'aria-label': t('pm.owner'), value: form.ownerUserId, onChange: e => setForm({ ...form, ownerUserId: e.target.value }) }, ownerOptions),
+          h('input', { type: 'date', 'aria-label': t('pm.start'), value: form.startDate, onChange: e => setForm({ ...form, startDate: e.target.value }) }),
+          h('input', { type: 'date', 'aria-label': t('pm.due'), value: form.dueDate, onChange: e => setForm({ ...form, dueDate: e.target.value }) }),
+          form.id ? h('select', { 'aria-label': t('pm.status'), value: form.status, onChange: e => setForm({ ...form, status: e.target.value }) },
+            ['active', 'archived'].map(s => h('option', { key: s, value: s }, t(`pm.state.${s}`)))) : null),
+        h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'submit', className: 'apd-org-primary' }, t(form.id ? 'pm.save' : 'pm.saveNew')),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setForm(null) }, t('pm.cancel')))) : null
+
+      const listView = [
+        h('div', { className: 'apd-u-bar', style: { marginBottom: 12, justifyContent: 'space-between' } },
+          h('span', { className: 'apd-m-off' }, t('pm.subtitle')),
+          h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-projects-new', onClick: newForm }, t('pm.new'))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['name', 'owner', 'health', 'tasks', 'ms', 'due', 'action'].map(k => h('th', { key: k }, t(`pm.col.${k}`))))),
+          h('tbody', null, (data?.projects ?? []).map(p => h('tr', { key: p.id, 'data-testid': `pm-row-${p.name}` },
+            h('td', null, h('div', { style: { fontWeight: 500 } }, p.name), p.description ? h('div', { className: 'apd-m-off', style: { marginTop: 4 } }, p.description) : null),
+            h('td', { className: p.owner ? '' : 'apd-m-off' }, p.owner ? p.owner.name : t('pm.noOwner')),
+            h('td', null, badge(p.name, p.health)),
+            h('td', null, progress(p.counts)),
+            h('td', { className: 'apd-m-off' }, `${p.counts.milestonesDone}/${p.counts.milestonesTotal}`),
+            h('td', { className: 'apd-m-off' }, p.dueDate ?? '—'),
+            h('td', null, h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `pm-open-${p.name}`, onClick: () => open(p.id) }, t('pm.open'))))))),
+        data && data.projects.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('pm.empty')) : null,
+        projectForm,
+      ]
+
+      const detailView = detail ? (() => {
+        const p = detail.project
+        return [
+          h('div', { className: 'apd-u-bar', style: { marginBottom: 8 } },
+            h('h2', { style: { margin: 0, fontSize: 16, fontWeight: 500 } }, p.name),
+            badge(p.name, p.health),
+            h('span', { style: { flex: 1 } }),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-back', onClick: () => { setDetail(null); setForm(null); setMsForm(null); load() } }, t('pm.back')),
+            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => editForm(p) }, t('pm.edit')) : null,
+            canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => archive(p) }, p.status === 'archived' ? t('pm.unarchive') : t('pm.archive')) : null,
+            canDelete(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => removeProject(p) }, t('pm.delete')) : null),
+          h('p', { className: 'apd-m-off', style: { margin: '0 0 12px' } }, `${dueText(p)} · ${t('pm.col.owner')}：${p.owner ? p.owner.name : t('pm.noOwner')} · ${progress(detail.project.counts)}`),
+          msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+          h('div', { className: 'apd-pm-block' },
+            h('div', { className: 'apd-u-bar', style: { justifyContent: 'space-between', marginBottom: 8 } },
+              h('h3', { style: { margin: 0, fontSize: 13, fontWeight: 500 } }, t('pm.report')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'pm-copy', onClick: copyReport }, copied ? t('pm.copied') : t('pm.copy'))),
+            h('pre', { className: 'apd-pm-report', 'data-testid': 'pm-report' }, detail.report)),
+          h('div', { className: 'apd-pm-grid' },
+            h('div', { className: 'apd-pm-block' },
+              h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.col.ms')),
+              detail.milestones.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.ms.empty')) : null,
+              detail.milestones.map(m => h('div', { key: m.id, className: 'apd-u-bar', style: { marginBottom: 6 }, 'data-testid': `pm-ms-${m.title}` },
+                h('button', { type: 'button', className: m.status === 'done' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-toggle-${m.title}`, 'aria-pressed': m.status === 'done', title: t('pm.ms.toggle'), onClick: () => toggleMilestone(m) }, m.status === 'done' ? '✓' : '○'),
+                h('span', { style: { flex: 1, textDecoration: m.status === 'done' ? 'line-through' : 'none' } }, m.title, m.dueDate ? h('span', { className: 'apd-m-off' }, ` · ${m.dueDate}`) : null),
+                canEdit(p) ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' }, 'data-testid': `pm-ms-del-${m.title}`, title: t('pm.ms.delete'), onClick: () => removeMilestone(m) }, '×') : null)),
+              canEdit(p) ? (msForm ? h('form', { className: 'apd-u-bar', style: { marginTop: 10 }, onSubmit: addMilestone, 'data-testid': 'aipaddle-milestone-form' },
+                h('input', { required: true, placeholder: t('pm.ms.title'), 'aria-label': t('pm.ms.title'), value: msForm.title, maxLength: 60, onChange: e => setMsForm({ ...msForm, title: e.target.value }) }),
+                h('input', { type: 'date', 'aria-label': t('pm.ms.due'), value: msForm.dueDate, onChange: e => setMsForm({ ...msForm, dueDate: e.target.value }) }),
+                h('button', { type: 'submit', className: 'apd-org-primary' }, t('pm.ms.add')),
+                h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setMsForm(null) }, t('pm.cancel')))
+                : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 10 }, onClick: () => setMsForm({ title: '', dueDate: '' }) }, t('pm.ms.add'))) : null),
+            h('div', { className: 'apd-pm-block' },
+              h('h3', { style: { margin: '0 0 8px', fontSize: 13, fontWeight: 500 } }, t('pm.tasks')),
+              detail.tasks.length === 0 ? h('p', { className: 'apd-m-off' }, t('pm.tasks.empty')) : null,
+              detail.tasks.map(task => h('div', { key: task.id, style: { marginBottom: 8 }, 'data-testid': `pm-task-${task.title}` },
+                h('div', { style: { fontWeight: 500, textDecoration: task.status === 'done' ? 'line-through' : 'none' } }, task.title),
+                h('div', { className: 'apd-u-bar', style: { marginTop: 4 } },
+                  h('span', { className: 'apd-m-off', style: { fontSize: 12 } }, task.assignee ? task.assignee.name : t('tk.unassigned')),
+                  TASK_STATUSES.map(s => h('button', {
+                    key: s, type: 'button', className: task.status === s ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0, padding: '2px 8px' },
+                    'data-testid': `pm-task-status-${task.title}-${s}`, 'aria-pressed': task.status === s,
+                    onClick: () => { if (task.status !== s) setTaskStatus(task, s) },
+                  }, t(`tk.st.${s}`))))),
+              h('p', { className: 'apd-m-off', style: { marginTop: 10, fontSize: 12 } }, t('pm.tasks.hint'))))),
+          projectForm,
+        ]
+      })() : null
+
+      return h('div', { 'data-testid': 'aipaddle-projects-dialog' },
+        h('style', null, STYLES),
+        detail ? detailView : listView)
+    }
+
+    const blankWorkflow = () => ({
+      name: '', description: '', enabled: true,
+      definition: {
+        nodes: [
+          { id: 'start', type: 'start', x: 40, y: 40, config: {} },
+          { id: 'end', type: 'end', x: 460, y: 40, config: { template: '{{text}}' } },
+        ],
+        edges: [{ from: 'start', to: 'end' }],
+      },
+    })
+
+    const WF_NODE_TYPES = ['model', 'condition', 'end']
+
+    function WorkflowEditor(props) {
+      const t = props.t
+      const [name, setName] = React.useState(props.initial.name)
+      const [description, setDescription] = React.useState(props.initial.description)
+      const [enabled, setEnabled] = React.useState(props.initial.enabled !== false)
+      const [def, setDef] = React.useState(() => JSON.parse(JSON.stringify(props.initial.definition)))
+      const [sel, setSel] = React.useState(def.nodes[0]?.id ?? null)
+      const [link, setLink] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const canvas = React.useRef(null)
+      const drag = React.useRef(null)
+
+      React.useEffect(() => {
+        const move = e => {
+          const d = drag.current
+          if (!d || !canvas.current) return
+          if (!d.moved && Math.abs(e.clientX - d.x0) < 4 && Math.abs(e.clientY - d.y0) < 4) return
+          d.moved = true
+          const rect = canvas.current.getBoundingClientRect()
+          const nx = Math.max(0, Math.round(e.clientX - rect.left - d.dx + canvas.current.scrollLeft))
+          const ny = Math.max(0, Math.round(e.clientY - rect.top - d.dy + canvas.current.scrollTop))
+          setDef(cur => ({ ...cur, nodes: cur.nodes.map(n => n.id === d.id ? { ...n, x: nx, y: ny } : n) }))
+        }
+        const up = () => { drag.current = null }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+        window.addEventListener('pointercancel', up)
+        return () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+          window.removeEventListener('pointercancel', up)
+        }
+      }, [])
+
+      const connect = to => {
+        if (!link) return
+        if (to === link.from) { setLink(null); return }
+        const { from, when } = link
+        setDef(d => ({
+          ...d,
+          edges: [...d.edges.filter(e => !(e.from === from && e.when === when)), when ? { from, to, when } : { from, to }],
+        }))
+        setLink(null)
+        setMsg(null)
+      }
+
+      const startDrag = (n, e) => {
+        if (e.button !== 0) return
+        if (link) { connect(n.id); return }
+        setSel(n.id)
+        if (!canvas.current) return
+        const rect = canvas.current.getBoundingClientRect()
+        drag.current = {
+          id: n.id, moved: false, x0: e.clientX, y0: e.clientY,
+          dx: e.clientX - rect.left - n.x + canvas.current.scrollLeft,
+          dy: e.clientY - rect.top - n.y + canvas.current.scrollTop,
+        }
+        e.preventDefault()
+      }
+
+      const node = def.nodes.find(n => n.id === sel) ?? null
+      const patchNode = patch => setDef(d => ({ ...d, nodes: d.nodes.map(n => n.id === sel ? { ...n, config: { ...n.config, ...patch } } : n) }))
+      const removeNode = () => {
+        if (!node || node.type === 'start') return
+        setDef(d => ({ nodes: d.nodes.filter(n => n.id !== sel), edges: d.edges.filter(e => e.from !== sel && e.to !== sel) }))
+        setSel(null)
+      }
+      const addNode = type => {
+        let id = type
+        let i = 1
+        while (def.nodes.some(n => n.id === id)) id = `${type}-${i++}`
+        const config = type === 'model' ? { system: '', prompt: '{{text}}' } : type === 'condition' ? { op: 'contains', value: '' } : { template: '{{text}}' }
+        setDef(d => ({ ...d, nodes: [...d.nodes, { id, type, x: 40 + (d.nodes.length % 4) * 200, y: 40 + Math.floor(d.nodes.length / 4) * 120, config }] }))
+        setSel(id)
+      }
+
+      const save = () => {
+        if (!name.trim()) { setMsg({ kind: 'error', text: t('wf.name') }); return }
+        setMsg({ kind: 'info', text: t('saving') })
+        const body = { name: name.trim(), description: description.trim(), enabled, definition: def }
+        const p = props.initial.id
+          ? api('PATCH', `/__aipaddle/api/workflows/${props.initial.id}`, body)
+          : api('POST', '/__aipaddle/api/workflows', body)
+        p.then(d => { setMsg({ kind: 'info', text: t('saved') }); props.onSaved(d.id ?? props.initial.id) })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+
+      const byId = id => def.nodes.find(n => n.id === id)
+      const previewOf = n => n.type === 'model' ? (n.config.system ? `[${n.config.system.slice(0, 12)}] ` : '') + (n.config.prompt ?? '')
+        : n.type === 'condition' ? `${t(`wf.op.${n.config.op}`)} «${n.config.value ?? ''}»`
+        : n.type === 'end' ? (n.config.template || '') : '{{input}}'
+      const width = Math.max(760, ...def.nodes.map(n => n.x + 240))
+      const height = Math.max(420, ...def.nodes.map(n => n.y + 160))
+
+      const port = (n, when, label) => h('button', {
+        key: when ?? 'next', type: 'button', className: 'apd-wf-port',
+        'data-when': when ?? 'next', 'data-on': link && link.from === n.id && link.when === when,
+        title: when ? `${t('wf.link')}（${label}）` : t('wf.link'),
+        onPointerDown: e => e.stopPropagation(),
+        onClick: e => { e.stopPropagation(); setLink(link && link.from === n.id && link.when === when ? null : { from: n.id, when }) },
+      }, label)
+
+      const nodeBox = n => h('div', {
+        key: n.id, className: 'apd-wf-node', 'data-sel': sel === n.id, 'data-testid': `wf-node-${n.id}`,
+        style: { left: n.x, top: n.y }, onPointerDown: e => startDrag(n, e),
+      },
+        h('b', null, `${t(`wf.${n.type}`)} · ${n.id}`),
+        h('span', null, previewOf(n) || '—'),
+        n.type === 'end' ? null : n.type === 'condition' ? [port(n, 'true', t('wf.true')), port(n, 'false', t('wf.false'))] : port(n, undefined, '→'))
+
+      const edgeList = h('ul', { className: 'apd-wf-edges' }, def.edges.map((e, i) => h('li', { key: `${e.from}-${e.to}-${e.when ?? ''}-${i}` },
+        h('span', null, `${e.from} → ${e.to}${e.when ? `（${e.when === 'true' ? t('wf.true') : t('wf.false')}）` : ''}`),
+        h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0, padding: '1px 8px' }, onClick: () => setDef(d => ({ ...d, edges: d.edges.filter((_, j) => j !== i) })) }, t('wf.delete')))))
+      const edgeLines = def.edges.map((e, i) => {
+        const a = byId(e.from)
+        const b = byId(e.to)
+        if (!a || !b) return null
+        return h('line', {
+          key: i, x1: a.x + 84, y1: a.y + 22, x2: b.x + 84, y2: b.y + 22,
+          stroke: e.when === 'true' ? '#22c55e' : e.when === 'false' ? '#f59e0b' : 'var(--dsw-alias-label-secondary, #888)',
+          strokeWidth: 1.5, markerEnd: 'url(#apd-wf-arrow)',
+        })
+      })
+
+      const inspector = !node ? h('p', { className: 'apd-m-off' }, t('wf.hint')) : h(React.Fragment, null,
+        h('h3', null, `${t(`wf.${node.type}`)} · ${node.id}`),
+        node.type === 'start' ? h('p', { className: 'apd-m-off' }, t('wf.startHint')) : null,
+        node.type === 'model' ? h(React.Fragment, null,
+          h('label', null, t('wf.system'), h('textarea', { value: node.config.system ?? '', onChange: e => patchNode({ system: e.target.value }) })),
+          h('label', null, t('wf.prompt'), h('textarea', { value: node.config.prompt ?? '', onChange: e => patchNode({ prompt: e.target.value }) }))) : null,
+        node.type === 'condition' ? h(React.Fragment, null,
+          h('label', null, t('wf.op'), h('select', { value: node.config.op ?? 'contains', onChange: e => patchNode({ op: e.target.value }) },
+            ['contains', 'notContains', 'equals', 'notEquals'].map(op => h('option', { key: op, value: op }, t(`wf.op.${op}`))))),
+          h('label', null, t('wf.value'), h('input', { value: node.config.value ?? '', onChange: e => patchNode({ value: e.target.value }) }))) : null,
+        node.type === 'end' ? h('label', null, t('wf.template'), h('input', { value: node.config.template ?? '', onChange: e => patchNode({ template: e.target.value }) })) : null,
+        node.type === 'start' ? null : h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: removeNode }, t('wf.delNode')))
+
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'workflow-back', onClick: props.onBack }, `← ${t('wf.back')}`),
+          h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-save', onClick: save }, t('wf.save'))),
+        h('div', { className: 'apd-wf-bar' },
+          h('input', { placeholder: t('wf.name'), 'aria-label': t('wf.name'), value: name, maxLength: 64, style: { flex: '1 1 200px' }, onChange: e => setName(e.target.value) }),
+          h('input', { placeholder: t('wf.desc'), 'aria-label': t('wf.desc'), value: description, maxLength: 500, style: { flex: '2 1 260px' }, onChange: e => setDescription(e.target.value) }),
+          h('label', { style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 } },
+            h('input', { type: 'checkbox', checked: enabled, onChange: e => setEnabled(e.target.checked) }), t('wf.enabled'))),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        link ? h('p', { className: 'apd-m-msg', role: 'status' }, `${t('wf.linking')}（${t('wf.unlink')}）`,
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginLeft: 8, marginTop: 0, padding: '1px 8px' }, onClick: () => setLink(null) }, t('wf.unlink'))) : null,
+        h('div', { className: 'apd-wf-grid' },
+          h('div', { ref: canvas, className: 'apd-wf-canvas', 'data-testid': 'workflow-canvas' },
+            h('div', { className: 'apd-wf-inner', style: { width, height } },
+              h('svg', { width, height, style: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' } },
+                h('defs', null, h('marker', { id: 'apd-wf-arrow', markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' },
+                  h('path', { d: 'M0 0 L8 4 L0 8 z', fill: 'context-stroke' }))),
+                edgeLines),
+              def.nodes.map(nodeBox))),
+          h('div', { className: 'apd-wf-panel' },
+            inspector,
+            h('h3', { style: { marginTop: 8 } }, t('wf.add')),
+            h('div', { className: 'apd-u-bar' }, WF_NODE_TYPES.map(type => h('button', { key: type, type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => addNode(type) }, `+ ${t(`wf.${type}`)}`))),
+            h('h3', { style: { marginTop: 8 } }, t('wf.edges')), edgeList)))
+    }
+
+    function WorkflowRunner(props) {
+      const t = props.t
+      const [input, setInput] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [res, setRes] = React.useState(null)
+      const [err, setErr] = React.useState(null)
+      const [runs, setRuns] = React.useState([])
+      const loadRuns = React.useCallback(() => api('GET', `/__aipaddle/api/workflows/${props.wf.id}/runs?limit=10`)
+        .then(d => setRuns(d.runs)).catch(() => {}), [props.wf.id])
+      React.useEffect(() => { loadRuns() }, [loadRuns])
+      const run = () => {
+        if (!input.trim()) { setErr(t('wf.badInput')); return }
+        setBusy(true); setErr(null); setRes(null)
+        api('POST', `/__aipaddle/api/workflows/${props.wf.id}/run`, { input })
+          .then(d => { setRes(d); return loadRuns() })
+          .catch(e => setErr(e.message))
+          .finally(() => setBusy(false))
+      }
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'workflow-runner-back', onClick: props.onBack }, `← ${t('wf.back')}`)),
+        h('label', { style: { display: 'grid', gap: 4, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' } }, t('wf.input'),
+          h('textarea', { value: input, maxLength: 8000, style: { minHeight: 90, padding: 8, borderRadius: 8, border: '1px solid var(--dsw-alias-border-primary, rgba(127,127,127,.35))', background: 'transparent', color: 'inherit', font: 'inherit' }, onChange: e => setInput(e.target.value) })),
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-primary', disabled: busy, 'data-testid': 'workflow-run-now', onClick: run }, busy ? t('wf.running') : t('wf.runNow'))),
+        err ? h('p', { className: 'apd-m-msg', 'data-kind': 'error', role: 'alert' }, err) : null,
+        res ? h('div', null,
+          h('p', { className: 'apd-m-msg', 'data-kind': res.status === 'succeeded' ? 'info' : 'error', role: 'status', 'data-testid': 'workflow-run-status' },
+            `${t(res.status === 'succeeded' ? 'wf.ok' : 'wf.failed')} · ${t('wf.ms').replace('{ms}', String(res.ms))}${res.error ? `：${res.error}` : ''} · ${res.steps.length} ${t('wf.steps')}`),
+          res.output !== null ? h('div', null, h('h3', { className: 'apd-u-h3' }, t('wf.output')), h('div', { className: 'apd-wf-out' }, res.output)) : null,
+          h('h3', { className: 'apd-u-h3' }, t('wf.steps')),
+          h('table', { className: 'apd-m-table' },
+            h('thead', null, h('tr', null, ['node', 'type', 'result', 'tokens'].map(k => h('th', { key: k }, t(`wf.step.${k}`))))),
+            h('tbody', null, res.steps.map((s, i) => h('tr', { key: i },
+              h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, s.nodeId),
+              h('td', null, t(`wf.${s.nodeType}`)),
+              h('td', { className: s.ok ? '' : 'apd-m-msg' }, s.ok ? (s.output ?? '') : (s.error ?? '')),
+              h('td', { className: 'apd-u-num' }, s.nodeType === 'model' ? `${s.promptTokens}+${s.completionTokens}` : '—')))))) : null,
+        h('h3', { className: 'apd-u-h3' }, t('wf.history')),
+        runs.length === 0 ? h('p', { className: 'apd-m-off' }, t('wf.noHistory')) : h('ul', { className: 'apd-wf-edges' }, runs.map(r => h('li', { key: r.id },
+          h('span', null, `${fmtAt(r.startedAt)} · ${t(r.status === 'succeeded' ? 'wf.ok' : 'wf.failed')}${r.byName ? ` · ${r.byName}` : ''}${r.mine ? t('you') : ''}`),
+          h('span', null, `${r.steps} ${t('wf.steps')}`)))))
+    }
+
+    function TriggersDialog(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [kind, setKind] = React.useState('schedule')
+      const [cron, setCron] = React.useState('0 9 * * 1-5')
+      const [input, setInput] = React.useState('')
+      const [fresh, setFresh] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const load = React.useCallback(() => api('GET', `/__aipaddle/api/workflows/${props.wf.id}/triggers`)
+        .then(setData).catch(e => setMsg({ kind: 'error', text: e.message })), [props.wf.id])
+      React.useEffect(() => { load() }, [load])
+      const create = () => {
+        setMsg({ kind: 'info', text: t('saving') })
+        const body = kind === 'schedule' ? { kind, cron, input } : { kind }
+        api('POST', `/__aipaddle/api/workflows/${props.wf.id}/triggers`, body)
+          .then(d => {
+            if (d.token) { setFresh({ token: d.token }); setCopied(false) }
+            setMsg({ kind: 'info', text: t('saved') })
+            return load()
+          })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const patch = (tr, body) => api('PATCH', `/__aipaddle/api/triggers/${tr.id}`, body).then(load)
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const rotate = tr => api('POST', `/__aipaddle/api/triggers/${tr.id}/rotate`)
+        .then(d => { setFresh({ token: d.token }); setCopied(false); return load() })
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const remove = tr => {
+        if (!window.confirm(t('wf.trg.confirmDelete'))) return
+        api('DELETE', `/__aipaddle/api/triggers/${tr.id}`).then(load).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const statusText = s => !s ? '—' : s === 'succeeded' ? t('wf.ok') : s === 'failed' ? t('wf.failed')
+        : ({ 'skipped:disabled': t('wf.trg.status.skipped'), busy: t('wf.trg.status.busy'), no_actor: t('wf.trg.status.no_actor'), cron_invalid: t('wf.trg.status.cron_invalid') })[s] ?? s
+      const url = fresh ? `${window.location.origin}/__aipaddle/webhooks/${fresh.token}` : ''
+      const copy = () => {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => setCopied(true)).catch(() => setCopied(false))
+      }
+      const rows = (data?.triggers ?? []).map(tr => h('tr', { key: tr.id, 'data-testid': `trigger-row-${tr.id}` },
+        h('td', null, t(tr.kind === 'schedule' ? 'wf.trg.schedule' : 'wf.trg.webhook')),
+        h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, tr.kind === 'schedule' ? tr.cron : `${tr.secretPrefix ?? ''}…`),
+        h('td', { className: tr.enabled ? '' : 'apd-m-off' }, t(tr.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+        h('td', { className: 'apd-m-off' }, tr.kind === 'schedule' ? fmtAt(tr.nextRunAt) : '—'),
+        h('td', { className: 'apd-m-off' }, tr.lastFiredAt ? `${fmtAt(tr.lastFiredAt)} · ${statusText(tr.lastStatus)}` : '—'),
+        h('td', null, h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-toggle-${tr.id}`, onClick: () => patch(tr, { enabled: !tr.enabled }) }, t(tr.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+          tr.kind === 'webhook' ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-rotate-${tr.id}`, onClick: () => rotate(tr) }, t('wf.trg.rotate')) : null,
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `trigger-delete-${tr.id}`, onClick: () => remove(tr) }, t('wf.trg.delete'))))))
+      return h(React.Fragment, null,
+        h('div', { className: 'apd-wf-bar' },
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-back', onClick: props.onBack }, `← ${t('wf.back')}`)),
+        h('p', { className: 'apd-m-off' }, t('wf.trgHint')),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        fresh ? h('div', { className: 'apd-wf-panel', 'data-testid': 'trigger-fresh' },
+          h('p', { className: 'apd-m-msg', 'data-kind': 'info', role: 'status' }, t('wf.trg.tokenOnce')),
+          h('input', { readOnly: true, value: url, 'data-testid': 'trigger-url', onFocus: e => e.target.select(), style: { width: '100%' } }),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'trigger-copy', onClick: copy }, copied ? t('wf.trg.copied') : t('wf.trg.copy')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setFresh(null) }, t('close')))) : null,
+        h('div', { className: 'apd-wf-panel', style: { marginTop: 12 } },
+          h('h3', null, t('wf.trg.create')),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: kind === 'schedule' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-kind-schedule', onClick: () => setKind('schedule') }, t('wf.trg.schedule')),
+            h('button', { type: 'button', className: kind === 'webhook' ? 'apd-org-primary' : 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'trigger-kind-webhook', onClick: () => setKind('webhook') }, t('wf.trg.webhook'))),
+          kind === 'schedule' ? h(React.Fragment, null,
+            h('label', null, t('wf.trg.cron'), h('input', { value: cron, 'data-testid': 'trigger-cron', maxLength: 64, onChange: e => setCron(e.target.value) })),
+            h('label', null, t('wf.trg.input'), h('input', { value: input, maxLength: 8000, onChange: e => setInput(e.target.value) })))
+            : h('p', { className: 'apd-m-off' }, t('wf.trg.webhookHint')),
+          h('div', null, h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'trigger-create', onClick: create }, t('wf.trg.create')))),
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['kind', 'cond', 'state', 'next', 'last', 'action'].map(k => h('th', { key: k }, t(`wf.trg.${k}`))))),
+          h('tbody', null, rows)),
+        data && rows.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, t('wf.trg.empty')) : null)
+    }
+
+    function WorkflowsPage(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [editing, setEditing] = React.useState(null)
+      const [running, setRunning] = React.useState(null)
+      const [trgFor, setTrgFor] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/workflows').then(setData)
+        .catch(e => setMsg({ kind: 'error', text: `${t('wf.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      // Escape 分层：内层状态先关。必须只注册一次（deps 空）：子组件 effect 先于壳的 effect 执行，
+      // 捕获监听顺序才排在壳前；按内层状态重注册会排到壳之后，Escape 会被壳抢先关整页。
+      const inner = React.useRef({})
+      inner.current = { editing, running, trgFor }
+      React.useEffect(() => {
+        const onKey = e => {
+          if (e.key !== 'Escape') return
+          const s = inner.current
+          if (s.editing) setEditing(null)
+          else if (s.running) setRunning(null)
+          else if (s.trgFor) setTrgFor(null)
+          else return
+          e.stopImmediatePropagation()
+          e.preventDefault()
+        }
+        window.addEventListener('keydown', onKey, true)
+        return () => window.removeEventListener('keydown', onKey, true)
+      }, [])
+      const edit = w => api('GET', `/__aipaddle/api/workflows/${w.id}`)
+        .then(full => setEditing({ id: full.id, name: full.name, description: full.description, enabled: full.enabled, definition: full.definition }))
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const remove = w => {
+        if (!window.confirm(t('wf.confirmDelete'))) return
+        api('DELETE', `/__aipaddle/api/workflows/${w.id}`).then(load).catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const manage = data?.canManage
+      const cell = w => h('td', { className: 'apd-m-off' }, w.lastRunAt ? `${fmtAt(w.lastRunAt)} · ${t(w.lastStatus === 'succeeded' ? 'wf.ok' : 'wf.failed')}` : '—')
+      const rows = (data?.workflows ?? []).map(w => h('tr', { key: w.id, 'data-testid': `workflow-row-${w.name}` },
+        h('td', null, h('div', { style: { fontWeight: 500 } }, w.name), w.description ? h('div', { className: 'apd-m-off' }, w.description) : null),
+        h('td', { className: 'apd-u-num' }, String(w.nodes)),
+        h('td', { className: w.enabled ? '' : 'apd-m-off' }, t(w.enabled ? 'wf.on' : 'wf.off')),
+        h('td', { className: 'apd-m-off' }, `v${w.version}`),
+        h('td', { className: 'apd-m-off' }, w.updatedBy || '—'),
+        cell(w),
+        h('td', null, h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'button', className: 'apd-org-primary', disabled: !w.enabled, 'data-testid': `workflow-run-${w.name}`, onClick: () => setRunning(w) }, t('wf.run')),
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `workflow-triggers-${w.name}`, onClick: () => setTrgFor(w) }, t('wf.triggers')) : null,
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => edit(w) }, t('wf.edit')) : null,
+          manage ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => remove(w) }, t('wf.delete')) : null))))
+      return h('div', { 'data-testid': 'aipaddle-workflows-dialog' },
+        h('style', null, STYLES),
+        h('p', { className: 'apd-m-off', style: { margin: '0 0 8px' } },
+          editing ? (editing.id ? t('wf.edit') : t('wf.new'))
+            : running ? t('wf.runTitle').replace('{name}', running.name)
+              : trgFor ? t('wf.triggersTitle').replace('{name}', trgFor.name)
+                : data && !manage ? t('wf.readonly') : t('wf.subtitle')),
+        manage && !editing && !running && !trgFor ? h('div', { className: 'apd-u-bar', style: { marginBottom: 12 } },
+          h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'workflow-new', onClick: () => setEditing(blankWorkflow()) }, t('wf.new'))) : null,
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        editing ? h(WorkflowEditor, { t, initial: editing, onBack: () => setEditing(null), onSaved: () => { setEditing(null); load() } })
+          : running ? h(WorkflowRunner, { t, wf: running, onBack: () => { setRunning(null); load() } })
+            : trgFor ? h(TriggersDialog, { t, wf: trgFor, onBack: () => setTrgFor(null) })
+              : h(React.Fragment, null,
+                h('table', { className: 'apd-m-table' },
+                  h('thead', null, h('tr', null, ['name', 'nodes', 'status', 'version', 'by', 'last'].map(k => h('th', { key: k }, t(`wf.col.${k}`))), h('th', null, t('col.action')))),
+                  h('tbody', null, rows)),
+                data && data.workflows.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('wf.empty')) : null))
+    }
+
+    function CopilotPage(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [name, setName] = React.useState('')
+      const [fresh, setFresh] = React.useState(null)
+      const [copied, setCopied] = React.useState(false)
+      const [q, setQ] = React.useState('')
+      const [asking, setAsking] = React.useState(false)
+      const [answer, setAnswer] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/copilot/tokens').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('cp.error')}：${e.message}` })), [])
+      React.useEffect(() => { load() }, [load])
+      const act = p => { setMsg({ kind: 'info', text: t('saving') }); p.then(() => { setMsg({ kind: 'info', text: t('saved') }); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const create = e => {
+        e.preventDefault()
+        if (!name.trim()) return
+        api('POST', '/__aipaddle/api/copilot/tokens', { name: name.trim() })
+          .then(r => { setFresh({ name: r.name, token: r.token }); setName(''); setMsg(null); return load() })
+          .catch(e => setMsg({ kind: 'error', text: e.message }))
+      }
+      const rotate = tk => api('POST', `/__aipaddle/api/copilot/tokens/${tk.id}/rotate`)
+        .then(r => { setFresh({ name: tk.name, token: r.token }); setMsg(null); return load() })
+        .catch(e => setMsg({ kind: 'error', text: e.message }))
+      const copy = () => navigator.clipboard?.writeText(fresh.token).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }).catch(() => {})
+      const runTest = () => {
+        if (!q.trim()) { setMsg({ kind: 'error', text: t('cp.needQ') }); return }
+        setAsking(true); setAnswer(null); setMsg(null)
+        api('POST', '/__aipaddle/api/copilot/test', { question: q.trim() })
+          .then(setAnswer).catch(e => setMsg({ kind: 'error', text: e.message })).finally(() => setAsking(false))
+      }
+      const origin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : 'https://dsh.aipaddle.net'
+      const url = `${origin}${data?.endpoint ?? '/__aipaddle/copilot/v1/answer'}`
+      const curl = [
+        `curl -s '${url}'`,
+        `  -H 'Authorization: Bearer ${fresh?.token ?? 'cp_…'}'`,
+        `  -H 'Content-Type: application/json'`,
+        `  -d '{"question":"你好"}'`,
+      ].join('\n')
+      return h('div', { 'data-testid': 'aipaddle-copilot-dialog' },
+        h('style', null, STYLES),
+        h('p', { className: 'apd-m-off', style: { margin: '0 0 12px' } }, t('cp.subtitle')),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status' }, msg.text) : null,
+        h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-endpoint' },
+          h('h3', null, t('cp.endpoint')),
+          h('input', { readOnly: true, value: url, onFocus: e => e.target.select(), style: { width: '100%', fontFamily: 'ui-monospace, monospace' } }),
+          h('p', { className: 'apd-m-off' }, t('cp.hint'))),
+        fresh ? h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-fresh' },
+          h('h3', null, t('cp.freshTitle').replace('{name}', fresh.name)),
+          h('p', { className: 'apd-m-off' }, t('cp.tokenOnce')),
+          h('input', { readOnly: true, value: fresh.token, 'data-testid': 'copilot-token-value', onFocus: e => e.target.select(), style: { width: '100%', fontFamily: 'ui-monospace, monospace' } }),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'copilot-copy', onClick: copy }, copied ? t('wf.trg.copied') : t('wf.trg.copy')),
+            h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, onClick: () => setFresh(null) }, t('close'))),
+          h('p', { className: 'apd-m-off', style: { marginTop: 8 } }, t('cp.curlHint')),
+          h('pre', { 'data-testid': 'copilot-curl', style: { margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontFamily: 'ui-monospace, monospace', fontSize: 12 } }, curl)) : null,
+        h('form', { className: 'apd-sk-form', onSubmit: create, 'data-testid': 'copilot-create-form' },
+          h('input', { required: true, placeholder: t('cp.name'), 'aria-label': t('cp.name'), maxLength: 64, value: name, onChange: e => setName(e.target.value), 'data-testid': 'copilot-name' }),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'copilot-create' }, t('cp.create')))),
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['name', 'prefix', 'state', 'last'].map(k => h('th', { key: k }, t(`cp.col.${k}`))), h('th', null, t('col.action')))),
+          h('tbody', null, (data?.tokens ?? []).map(tk => h('tr', { key: tk.id, 'data-testid': `copilot-row-${tk.name}` },
+            h('td', null, tk.name),
+            h('td', { style: { fontFamily: 'ui-monospace, monospace' } }, `${tk.secretPrefix}…`),
+            h('td', { className: tk.enabled ? '' : 'apd-m-off' }, t(tk.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+            h('td', { className: 'apd-m-off' }, tk.lastUsedAt ? new Date(tk.lastUsedAt).toLocaleString('zh-CN', { hour12: false }) : t('cp.never')),
+            h('td', null, h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-rotate-${tk.name}`, onClick: () => rotate(tk) }, t('wf.trg.rotate')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-toggle-${tk.name}`, onClick: () => act(api('PATCH', `/__aipaddle/api/copilot/tokens/${tk.id}`, { enabled: !tk.enabled })) }, t(tk.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `copilot-delete-${tk.name}`, onClick: () => { if (window.confirm(t('cp.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/copilot/tokens/${tk.id}`)) } }, t('wf.trg.delete')))))))),
+        data && data.tokens.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('cp.empty')) : null,
+        h('div', { className: 'apd-wf-panel', 'data-testid': 'copilot-test' },
+          h('h3', null, t('cp.tryTitle')),
+          h('p', { className: 'apd-m-off' }, t('cp.tryHint')),
+          h('textarea', { placeholder: t('cp.tryQ'), 'aria-label': t('cp.tryQ'), value: q, maxLength: 4000, onChange: e => setQ(e.target.value), 'data-testid': 'copilot-test-q' }),
+          h('div', { className: 'apd-u-bar' },
+            h('button', { type: 'button', className: 'apd-org-primary', disabled: asking, 'data-testid': 'copilot-test-run', onClick: runTest }, asking ? t('wf.running') : t('cp.tryRun'))),
+          answer ? h('div', { 'data-testid': 'copilot-test-answer' },
+            h('p', { style: { whiteSpace: 'pre-wrap' } }, answer.answer),
+            answer.citations && answer.citations.length ? h('p', { className: 'apd-m-off' }, `${t('cp.cites').replace('{n}', String(answer.citations.length))}：${answer.citations.map(c => `《${c.title}》`).join('、')}`) : null,
+            (answer.warnings ?? []).map((w, i) => h('p', { key: i, className: 'apd-m-off' }, w))) : null))
+    }
+
+    /** 通知渠道：审批待办 / 任务派发 / 触发器失败推邮件或企微群机器人；企微地址加密存库，这里只显示主机名。 */
+    function NotifyPage(props) {
+      const t = props.t
+      const [data, setData] = React.useState(null)
+      const [members, setMembers] = React.useState(null)
+      const [msg, setMsg] = React.useState(null)
+      const [form, setForm] = React.useState(null)
+      const [hist, setHist] = React.useState(null)
+      const load = React.useCallback(() => api('GET', '/__aipaddle/api/notify/channels').then(setData).catch(e => setMsg({ kind: 'error', text: `${t('nd.error')}：${e.message}` })), [])
+      const loadHist = React.useCallback(() => api('GET', '/__aipaddle/api/notify/deliveries?limit=50')
+        .then(r => setHist(r.deliveries ?? []))
+        .catch(e => { setHist([]); setMsg({ kind: 'error', text: `${t('nd.hist.loadFailed')}：${e.message}` }) }), [])
+      React.useEffect(() => { load(); loadHist() }, [load, loadHist])
+      React.useEffect(() => {
+        api('GET', '/__aipaddle/api/org/members')
+          .then(r => setMembers((r.members ?? []).filter(m => m.status === 'active')))
+          .catch(() => setMembers([]))
+      }, [])
+      const act = p => { p.then(() => { setMsg(null); loadHist(); return load() }).catch(e => setMsg({ kind: 'error', text: e.message })) }
+      const startNew = () => { setMsg(null); setForm({ id: null, name: '', kind: 'email', events: ['approval.pending'], userIds: [], url: '' }) }
+      const startEdit = ch => { setMsg(null); setForm({ id: ch.id, name: ch.name, kind: ch.kind, events: ch.events.slice(), userIds: ch.userIds.slice(), url: '' }) }
+      const toggleEvent = ev => setForm(f => ({ ...f, events: f.events.includes(ev) ? f.events.filter(x => x !== ev) : [...f.events, ev] }))
+      const toggleMember = id => setForm(f => ({ ...f, userIds: f.userIds.includes(id) ? f.userIds.filter(x => x !== id) : [...f.userIds, id] }))
+      const save = e => {
+        e.preventDefault()
+        const f = form
+        if (!f.name.trim()) return setMsg({ kind: 'error', text: t('nd.needName') })
+        if (f.events.length === 0) return setMsg({ kind: 'error', text: t('nd.needEvents') })
+        const body = { name: f.name.trim(), events: f.events }
+        if (f.kind === 'email') {
+          if (f.userIds.length === 0) return setMsg({ kind: 'error', text: t('nd.needMembers') })
+          body.userIds = f.userIds
+        } else {
+          if (!f.id && !f.url.trim()) return setMsg({ kind: 'error', text: t('nd.needUrl') })
+          if (f.url.trim()) body.url = f.url.trim()
+        }
+        const p = f.id
+          ? api('PATCH', `/__aipaddle/api/notify/channels/${f.id}`, body)
+          : api('POST', '/__aipaddle/api/notify/channels', { ...body, kind: f.kind })
+        p.then(() => { setForm(null); setMsg(null); loadHist(); return load() }).catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const runTest = ch => {
+        setMsg({ kind: 'info', text: t('saving') })
+        api('POST', `/__aipaddle/api/notify/channels/${ch.id}/test`)
+          .then(() => setMsg({ kind: 'info', text: t('nd.testOk') }))
+          .catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      /** 失败投递手动重排：交给网关扫描器再发一次，列表刷新后状态显示为排队中。 */
+      const retryRow = r => {
+        api('POST', `/__aipaddle/api/notify/deliveries/${r.id}/retry`)
+          .then(() => { setMsg({ kind: 'info', text: t('nd.hist.retryQueued') }); loadHist() })
+          .catch(err => setMsg({ kind: 'error', text: err.message }))
+      }
+      const events = data?.events ?? []
+      const target = ch => ch.kind === 'email'
+        ? ch.recipients.map(r => r.name).join('、')
+        : (ch.webhookHost ? t('nd.host').replace('{host}', ch.webhookHost) : '—')
+      const field = { display: 'grid', gap: 4, fontSize: 12, color: 'var(--apd-muted,#888)' }
+      const formView = form ? h('form', { className: 'apd-sk-form', onSubmit: save, 'data-testid': 'aipaddle-notify-form' },
+        h('input', { required: true, placeholder: t('nd.name'), 'aria-label': t('nd.name'), maxLength: 60, value: form.name, onChange: e => setForm(f => ({ ...f, name: e.target.value })), 'data-testid': 'notify-name' }),
+        h('select', { value: form.kind, disabled: Boolean(form.id), 'aria-label': t('nd.col.kind'), onChange: e => setForm(f => ({ ...f, kind: e.target.value })), 'data-testid': 'notify-kind' },
+          h('option', { value: 'email' }, t('nd.kind.email')),
+          h('option', { value: 'wecom' }, t('nd.kind.wecom'))),
+        h('div', { style: field },
+          h('span', null, t('nd.events')),
+          h('div', { style: { display: 'flex', gap: 16, flexWrap: 'wrap' } },
+            events.map(ev => h('label', { key: ev, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+              h('input', { type: 'checkbox', checked: form.events.includes(ev), onChange: () => toggleEvent(ev), 'data-testid': `notify-ev-${ev}` }),
+              t(`nd.ev.${ev}`))))),
+        form.kind === 'email'
+          ? h('div', { style: field, 'data-testid': 'notify-members' },
+            h('span', null, t('nd.members')),
+            members === null ? h('span', { className: 'apd-m-off' }, t('nd.loadingMembers'))
+              : h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 6 } },
+                members.map(m => h('label', { key: m.id, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+                  h('input', { type: 'checkbox', checked: form.userIds.includes(m.id), onChange: () => toggleMember(m.id), 'data-testid': `notify-member-${m.email}` }),
+                  `${m.name}（${m.email}）`))))
+          : h('div', { style: field },
+            h('span', null, t('nd.url')),
+            h('input', { type: 'url', placeholder: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…', value: form.url, onChange: e => setForm(f => ({ ...f, url: e.target.value })), 'data-testid': 'notify-url' }),
+            h('span', null, t('nd.urlHint'))),
+        h('div', { className: 'apd-u-bar' },
+          h('button', { type: 'submit', className: 'apd-org-primary', 'data-testid': 'notify-save' }, t('nd.save')),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'notify-cancel', onClick: () => { setForm(null); setMsg(null) } }, t('nd.cancel')))) : null
+      const stateColor = s => s === 'ok' ? 'var(--dsw-alias-state-success-primary,#4ade80)' : s === 'pending' ? 'var(--dsw-alias-state-warn-primary,#fbbf24)' : 'var(--dsw-alias-state-error-primary,#f87171)'
+      const histView = h('div', { style: { marginTop: 20 }, 'data-testid': 'notify-hist' },
+        h('div', { className: 'apd-u-bar', style: { alignItems: 'baseline', justifyContent: 'space-between' } },
+          h('div', null,
+            h('h3', { style: { margin: 0, fontSize: 14 } }, t('nd.hist.title')),
+            h('p', { className: 'apd-m-off', style: { margin: '2px 0 0', fontSize: 12 } }, t('nd.hist.hint'))),
+          h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': 'notify-hist-refresh', onClick: loadHist }, t('nd.hist.refresh'))),
+        hist === null ? null
+          : hist.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 12 } }, t('nd.hist.empty'))
+            : h('table', { className: 'apd-m-table' },
+              h('thead', null, h('tr', null,
+                ['time', 'channel', 'event', 'status', 'attempts', 'error'].map(k => h('th', { key: k }, t(`nd.hist.col.${k}`))),
+                h('th', null, t('col.action')))),
+              h('tbody', null, hist.map(r => h('tr', { key: r.id, 'data-testid': `notify-hist-row-${r.id}` },
+                h('td', { className: 'apd-m-off' }, new Date(r.createdAt).toLocaleString('zh-CN', { hour12: false })),
+                h('td', null, r.channelName),
+                h('td', null, t(`nd.ev.${r.event}`)),
+                h('td', { style: { color: stateColor(r.status) } }, t(`nd.hist.st.${r.status}`)),
+                h('td', { className: 'apd-m-off' }, String(r.attempts)),
+                h('td', { className: 'apd-m-off', title: r.error ?? '', style: { maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r.error ?? '—'),
+                h('td', null, r.status === 'error'
+                  ? h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-hist-retry-${r.id}`, onClick: () => retryRow(r) }, t('nd.hist.retry'))
+                  : null))))))
+      return h('div', { 'data-testid': 'aipaddle-notify-dialog' },
+        h('style', null, STYLES),
+        h('div', { className: 'apd-u-bar', style: { marginBottom: 12, justifyContent: 'space-between' } },
+          h('span', { className: 'apd-m-off' }, t('nd.subtitle')),
+          data ? h('button', { type: 'button', className: 'apd-org-primary', 'data-testid': 'aipaddle-notify-new', onClick: startNew }, t('nd.new')) : null),
+        msg ? h('p', { className: 'apd-m-msg', 'data-kind': msg.kind, role: msg.kind === 'error' ? 'alert' : 'status', 'data-testid': 'aipaddle-notify-msg' }, msg.text) : null,
+        formView,
+        h('table', { className: 'apd-m-table' },
+          h('thead', null, h('tr', null, ['name', 'kind', 'events', 'to', 'state', 'last'].map(k => h('th', { key: k }, t(`nd.col.${k}`))), h('th', null, t('col.action')))),
+          h('tbody', null, (data?.channels ?? []).map(ch => h('tr', { key: ch.id, 'data-testid': `notify-row-${ch.name}` },
+            h('td', null, ch.name),
+            h('td', null, t(`nd.kind.${ch.kind}`)),
+            h('td', null, ch.events.map(ev => t(`nd.ev.${ev}`)).join('、')),
+            h('td', { className: 'apd-m-off' }, target(ch)),
+            h('td', { className: ch.enabled ? '' : 'apd-m-off' }, t(ch.enabled ? 'wf.trg.on' : 'wf.trg.off')),
+            h('td', { className: 'apd-m-off' }, ch.lastSentAt ? new Date(ch.lastSentAt).toLocaleString('zh-CN', { hour12: false }) : t('nd.never')),
+            h('td', null, h('div', { className: 'apd-u-bar' },
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-edit-${ch.name}`, onClick: () => startEdit(ch) }, t('nd.edit')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-test-${ch.name}`, onClick: () => runTest(ch) }, t('nd.test')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-toggle-${ch.name}`, onClick: () => act(api('PATCH', `/__aipaddle/api/notify/channels/${ch.id}`, { enabled: !ch.enabled })) }, t(ch.enabled ? 'wf.trg.disable' : 'wf.trg.enable')),
+              h('button', { type: 'button', className: 'apd-org-logout', style: { marginTop: 0 }, 'data-testid': `notify-delete-${ch.name}`, onClick: () => { if (window.confirm(t('nd.confirmDelete'))) act(api('DELETE', `/__aipaddle/api/notify/channels/${ch.id}`)) } }, t('wf.trg.delete')))))))),
+        data && data.channels.length === 0 ? h('p', { className: 'apd-m-off', style: { marginTop: 16 } }, t('nd.empty')) : null,
+        histView)
+    }
+
+    return {
+      inject: ['locale'],
+      apply(ctx) {
+        const t = ai.bindLocale(ctx, NS, { en, zh })
+        ctx.inject(['aipaddleOrg'], (scope) => {
+          scope.effect(() => {
+            const org = scope.aipaddleOrg
+            const offs = [
+              org.subpages.register({
+                id: 'tasks',
+                label: () => t('label.tasks'), hint: () => t('hint.tasks'),
+                render: () => h(MeGate, { org, t, page: TasksPage }),
+              }),
+              org.subpages.register({
+                id: 'projects',
+                label: () => t('label.projects'), hint: () => t('hint.projects'),
+                render: () => h(MeGate, { org, t, page: ProjectsPage }),
+              }),
+              org.subpages.register({
+                id: 'workflows',
+                label: () => t('label.workflows'), hint: () => t('hint.workflows'),
+                render: () => h(WorkflowsPage, { t }),
+              }),
+              org.subpages.register({
+                id: 'copilot', roles: ['Admin', 'AIBP'],
+                label: () => t('label.copilot'), hint: () => t('hint.copilot'),
+                render: () => h(MeGate, { org, t, page: CopilotPage }),
+              }),
+              org.subpages.register({
+                id: 'notify', roles: ['Admin'],
+                label: () => t('label.notify'), hint: () => t('hint.notify'),
+                render: () => h(MeGate, { org, t, page: NotifyPage }),
+              }),
+            ]
+            return () => { for (const off of offs) off() }
+          }, 'dsh-airover-collab: subpages')
+        })
+      },
+    }
+  },
+})

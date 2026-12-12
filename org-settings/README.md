@@ -1,6 +1,6 @@
 # dsh-airover-org-settings
 
-Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志，以及网关开通时的项目空间、数字员工、审批与通知渠道。技能、知识库、MCP 服务自 0.3.0 起迁至 `dsh-airover-knowledge`（ADR-0015）。
+Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、审计日志，以及网关开通时的数字员工与审批。技能、知识库、MCP 服务自 0.3.0 起迁至 `dsh-airover-knowledge`（ADR-0015）；任务、项目、工作流、Copilot 与通知五页自 0.4.0 起迁至 `dsh-airover-collab`（ADR-0016）。
 
 ## 形态
 
@@ -15,25 +15,23 @@ Airover 组织设置面板：身份卡片与组织管理入口，覆盖成员、
 | 身份 | `GET /aipaddle/org/me` |
 | 成员 | `GET/PATCH/DELETE /__aipaddle/api/org/members…` |
 | 审计 | `GET /__aipaddle/api/org/audit?limit=50&before=…` |
-| 项目空间 | `GET/POST/PATCH/DELETE /__aipaddle/api/projects…`、`/milestones…` |
 | 数字员工 / 审批 | `/__aipaddle/api/agents…`、`/__aipaddle/api/approvals/{id}/{verb}` |
-| 通知渠道 | `/__aipaddle/api/notify/channels…`、`/__aipaddle/api/notify/deliveries…` |
 | 版本 | `/__aipaddle/api/version…` |
 
 ## 与其他套装的关系
 
 - 模型服务：`dsh-airover-finops` 的「模型服务」子页（0.2.0 起迁出）；
 - 技能 / 知识库 / MCP：`dsh-airover-knowledge` 的主 tab 与两个子页（0.3.0 起迁出）；
+- 任务 / 项目 / 工作流 / Copilot / 通知：`dsh-airover-collab` 的五个弹窗子页（0.4.0 起迁出）；
 - 管理中心 tab 扩展点 `subpages.register({ tab: true })` 见 ADR-0015。
 
 ## 安装
 
-暂未进入公开 Release（`plugins-v0.1.0` 只含 `dsh-airover-core` 与 `dsh-airover-billing`）。目前只有两种用法：
+已随 `plugins-v0.4.0` 发布到公开仓 `awesomeperryxu/dsh-airover-plugins`：
 
 - 企业面：随 AIPaddle 租户镜像预装，由组织授权决定是否加载；
-- 源码：从主仓 `plugins/org-settings` 直接 `dsh plugin add file:./plugins/org-settings`。
-
-公开发布后会在此补上位址（`https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/<tag>/dist/dsh-airover-org-settings-0.1.0.tgz`）。
+- 源码：从主仓 `plugins/org-settings` 直接 `dsh plugin add file:./plugins/org-settings`；
+- 公开安装：`dsh plugin add https://raw.githubusercontent.com/awesomeperryxu/dsh-airover-plugins/plugins-v0.4.0/dist/dsh-airover-org-settings-0.4.0.tgz`。
 
 DSH 版本：`>=0.2.2-rc.3 <0.3.0`。
 

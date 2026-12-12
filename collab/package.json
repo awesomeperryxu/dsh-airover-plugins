@@ -1,0 +1,37 @@
+{
+  "name": "dsh-airover-collab",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AIPaddle 协作与自动化（L1）：任务、项目、工作流、Copilot 与通知五页，注册进管理中心「更多」。",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awesomeperryxu/AIPaddle-DSH.git",
+    "directory": "plugins/collab"
+  },
+  "homepage": "https://github.com/awesomeperryxu/AIPaddle-DSH/tree/dev/plugins/collab",
+  "bugs": { "url": "https://github.com/awesomeperryxu/AIPaddle-DSH/issues" },
+  "keywords": ["dsh", "plugin", "dsh-plugin", "airover", "collab", "tasks", "workflows"],
+  "engines": { "dsh": ">=0.2.2-rc.3 <0.3.0" },
+  "files": ["index.js", "client.js", "cordis.patch.yml"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-locale"]
+    }
+  },
+  "airover": {
+    "kind": "business",
+    "level": "L1",
+    "suite": "collab"
+  },
+  "peerDependencies": { "dsh-airover-core": ">=0.1.0" },
+  "peerDependenciesMeta": { "dsh-airover-core": { "optional": true } }
+}
